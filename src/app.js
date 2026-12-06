@@ -784,7 +784,7 @@ function viewExams(){
     <p style="margin-top:6px">${fmt(e.d)}</p>
     <div class="small" style="margin-top:6px">${esc(e.parts)} · ${esc(e.note)}</div>
   </div>`).join('')}
-  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
+  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
   </div>`;
 }
 function viewTracks(){
@@ -824,6 +824,7 @@ function viewMore(){
     [ic('search',20),'ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة','tap'],
     [ic('target',20),'تحدي يومي','٨ أسئلة كل يوم وسلسلة','daily'],
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
+    [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
     [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
@@ -2270,6 +2271,150 @@ function viewExamA1(){
   </div>`;
 }
 
+/* ---------- Goethe A2 model exam (v5.6) ---------- */
+const EXB_RAW=[
+ {k:'hor',t:'الاستماع',d:'اسمع الجملة (دوس على السماعة) واختار الإجابة الصح',items:[
+  {say:'Ich habe gestern lange gearbeitet und bin heute sehr müde.',q:'ليه هو تعبان النهارده؟',o:['اشتغل كتير امبارح','نام متأخر','سافر','مرض']},
+  {say:'Der Termin beim Arzt ist am Dienstag um vierzehn Uhr.',q:'ميعاد الدكتور إمتى؟',o:['الثلاثاء ٢:٠٠ ضهرًا','الاثنين ٤:٠٠','الثلاثاء ٤:٠٠','الأربعاء ٢:٠٠']},
+  {say:'Weil es regnet, bleiben wir heute zu Hause.',q:'ليه هيفضلوا في البيت؟',o:['عشان بتمطر','عشان تعبانين','عشان إجازة','عشان بعيد']},
+  {say:'Entschuldigung, der Bus Nummer fünf ist leider ausgefallen.',q:'إيه المشكلة؟',o:['الأتوبيس ٥ مش جاي','الأتوبيس متأخر ساعة','الأتوبيس مزحوم','الأتوبيس غالي']},
+  {say:'Ich möchte gern ein Zimmer mit Frühstück für drei Nächte buchen.',q:'عايز إيه؟',o:['أوضة بفطار لتلات ليالي','أوضة من غير أكل','تذكرة طيران','طاولة في مطعم']}]},
+ {k:'les',t:'القراءة',d:'اقرا النص واختار الإجابة الصح',items:[
+  {txt:'Liebe Maria, am Samstag mache ich eine Party. Ich hoffe, du kannst kommen. Beginn: 19 Uhr. Dein Paul',q:'بول بيعمل إيه السبت؟',o:['حفلة','امتحان','رحلة','اجتماع شغل']},
+  {txt:'Wegen Bauarbeiten bleibt die Bibliothek bis Freitag geschlossen.',q:'المكتبة مقفولة ليه؟',o:['عشان أعمال بناء','عشان إجازة','عشان نضافة','عشان عطل كهربا']},
+  {txt:'Wir suchen ab Montag einen Verkäufer. Arbeitszeit: 9 bis 15 Uhr.',q:'الإعلان عن إيه؟',o:['وظيفة بائع','شقة للإيجار','دورة لغة','عربية للبيع']},
+  {txt:'Tom ist größer als Ben, aber Ben ist älter als Tom.',q:'مين الأكبر في السن؟',o:['بن','توم','الاتنين زي بعض','مش معروف']},
+  {txt:'Ich fahre mit dem Zug nach München, denn Fliegen ist zu teuer.',q:'ليه مش بيسافر بالطيارة؟',o:['غالية','بعيدة','خطر','مفيش طيارة']}]},
+ {k:'sch',t:'الكتابة',d:'اختار الإجابة الصح لإكمال الجملة',items:[
+  {txt:'Gestern ___ ich ins Kino gegangen.',q:'كمّل الجملة',o:['bin','habe','war','wurde']},
+  {txt:'Ich möchte ___ Wasser trinken.',q:'كمّل الجملة',o:['ein Glas','einen Glas','eine Glas','einem Glas']},
+  {txt:'Er kann gut Deutsch ___.',q:'كمّل الجملة',o:['sprechen','spricht','sprach','gesprochen']},
+  {txt:'Ich warte auf ___ Bus.',q:'كمّل الجملة',o:['den','der','dem','das']},
+  {txt:'Ich bleibe zu Hause, ___ ich krank bin.',q:'كمّل الجملة',o:['weil','aber','oder','dass']}]},
+ {k:'spr',t:'الكلام',d:'اختار الرد المناسب',items:[
+  {say:'Was haben Sie am Wochenende gemacht?',q:'اختار الرد المناسب',o:['Ich habe Freunde besucht.','Ich bin Lehrer.','Ich wohne in Köln.','Es kostet zehn Euro.']},
+  {say:'Könnten Sie mir bitte helfen?',q:'اختار الرد المناسب',o:['Ja, gern. Was brauchen Sie?','Nein, ich bin acht.','Gestern Abend.','Das ist ein Hund.']},
+  {say:'Wie komme ich zum Bahnhof?',q:'اختار الرد المناسب',o:['Gehen Sie hier links.','Ich habe Hunger.','Um halb drei.','Mir geht es gut.']},
+  {say:'Möchten Sie lieber Tee oder Kaffee?',q:'اختار الرد المناسب',o:['Lieber Tee, bitte.','Ja, ich komme.','Am Montag.','Ich bin müde.']},
+  {say:'Wie war Ihr Urlaub?',q:'اختار الرد المناسب',o:['Er war sehr schön.','Er ist dreißig.','Ich habe ein Auto.','Heute um acht.']}]}
+];
+const EXB=(function(){
+  let n=0;const flat=[];
+  EXB_RAW.forEach(function(s,si){
+    s.items.forEach(function(it,ii){
+      const right=it.o[0];const o=it.o.slice();
+      const pos=(n*3+1)%4;o.splice(0,1);o.splice(pos,0,right);
+      flat.push({s:si,say:it.say||null,txt:it.txt||null,q:it.q,o:o,a:pos,sec:s});n++;
+    });
+  });
+  return flat;
+})();
+const EXB_TIME=3600;
+let EXN={phase:'intro',i:0,ans:[],left:EXB_TIME,pick:null};
+let EXJ=null;
+function exbFmt(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function exbStart(){
+  EXN={phase:'run',i:0,ans:[],left:EXB_TIME,pick:null};
+  if(!EXJ)EXJ=setInterval(exbTick,1000);
+  if(route.v!=='exama2'){go('exama2');return}
+  window.scrollTo(0,0);render();
+}
+function exbTick(){
+  if(route.v!=='exama2'||EXN.phase!=='run')return;
+  EXN.left--;
+  if(EXN.left<=0){EXN.left=0;exbFinish();return}
+  const el=document.getElementById('exbtimer');if(el)el.textContent=exbFmt(EXN.left);
+}
+function exbPick(j){EXN.pick=j;render()}
+function exbNext(){
+  if(EXN.pick===null)return;
+  EXN.ans[EXN.i]=EXN.pick;EXN.pick=null;
+  if(EXN.i+1>=EXB.length){exbFinish();return}
+  EXN.i++;window.scrollTo(0,0);render();
+}
+function exbScore(){
+  const secs=EXB_RAW.map(function(s){return {t:s.t,got:0,n:s.items.length}});
+  const wrong=[];
+  EXB.forEach(function(it,i){
+    if(EXN.ans[i]===it.a)secs[it.s].got++;
+    else wrong.push({it:it,mine:EXN.ans[i]});
+  });
+  const got=secs.reduce(function(a,s){return a+s.got},0);
+  const pass=secs.every(function(s){return s.got/s.n>=0.6});
+  return {secs:secs,got:got,total:EXB.length,pass:pass,wrong:wrong};
+}
+function exbFinish(){
+  EXN.phase='done';
+  const r=exbScore();
+  if(!S.exa)S.exa={};
+  if(S.exa.a2===undefined||r.got>S.exa.a2)S.exa.a2=r.got;
+  S.xp+=r.got;S.lastStudy=today();save();
+  window.scrollTo(0,0);render();
+}
+function exbBox(it){
+  return (it.say?`<div class="center" style="margin:6px 0 10px"><button class="btn ghost" style="width:auto;padding:10px 22px" onclick="speak('${esc(it.say).replace(/'/g,'&#39;')}')">${ic('speaker',18)} اسمع</button></div>`:'')+
+    (it.txt?`<p class="exatxt">${esc(it.txt)}</p>`:'');
+}
+function viewExamA2(){
+  if(EXN.phase==='intro'){
+    const best=S.exa&&S.exa.a2!==undefined?S.exa.a2:null;
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('exams')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نموذج امتحان A2</h2>
+      <p class="lsub">على شكل امتحان Goethe A2 — ٤ أقسام</p></div></div>
+    <div class="card" style="margin-top:12px">
+      ${EXB_RAW.map(function(s){return `<div class="rowline"><b>${s.t}</b><span>${s.items.length} أسئلة</span></div>`}).join('')}
+      <div class="rowline"><b>الوقت</b><span>٦٠ دقيقة</span></div>
+      <div class="rowline"><b>النجاح</b><span>٦٠٪ في كل قسم</span></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best===null?'—':best+' من '+EXB.length}</span></div>
+    </div>
+    <p class="small" style="margin-top:10px">ده نموذج تدريبي مبسّط، مش الامتحان الرسمي. العدّاد بيقف لما تخرج من الشاشة.</p>
+    <button class="btn gold" style="margin-top:12px" onclick="exbStart()">${ic('cap',16)} ابدأ النموذج</button>
+    </div>`;
+  }
+  if(EXN.phase==='done'){
+    const r=exbScore(),p=pct(r.got,r.total);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${r.pass?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(r.pass?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${r.got} من ${r.total}</h2>
+      <p class="small">${r.pass?'نجحت في كل الأقسام':'محتاج تراجع الأقسام اللي تحت ٦٠٪'}</p>
+    </div>
+    <div class="card">
+      ${r.secs.map(function(s){const ok=s.got/s.n>=0.6;return `<div class="rowline"><b>${s.t}</b><span style="color:${ok?'var(--ok)':'#ff9c9c'}">${s.got} من ${s.n} ${ok?'✓':'✗'}</span></div>`}).join('')}
+      <div class="bar" style="margin:10px 0 4px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>الوقت المتبقي</b><span>${exbFmt(EXN.left)}</span></div>
+    </div>
+    ${r.wrong.length?`<p class="small" style="margin:14px 0 4px">${r.wrong.length} إجابة محتاجة مراجعة</p>`+r.wrong.map(function(w){return `<div class="card tight" style="margin-top:8px">
+      <span class="pill">${w.it.sec.t}</span>
+      ${w.it.say?`<p class="exatxt" style="margin-top:8px">${esc(w.it.say)}</p>`:''}${w.it.txt?`<p class="exatxt" style="margin-top:8px">${esc(w.it.txt)}</p>`:''}
+      <p class="small" style="margin-top:6px">${esc(w.it.q)}</p>
+      <div class="rowline" style="margin-top:6px"><b>الصح</b><span style="color:var(--ok)">${esc(w.it.o[w.it.a])}</span></div>
+      <div class="rowline"><b>إجابتك</b><span style="color:#ffb3b3">${w.mine===undefined?'—':esc(w.it.o[w.mine])}</span></div>
+    </div>`}).join(''):''}
+    <button class="btn" style="margin-top:12px" onclick="exbStart()">${ic('refresh',16)} جرّب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="EXN.phase='intro';go('exams')">رجوع للامتحانات</button>
+    </div>`;
+  }
+  const it=EXB[EXN.i],n=EXB.length;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${it.sec.t} · سؤال ${EXN.i+1} من ${n}</p><b style="font-size:15px">نموذج A2</b></div>
+    <span class="pill gold" style="font-size:14px;direction:ltr" id="exbtimer">${exbFmt(EXN.left)}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(EXN.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small">${it.sec.d}</p>
+    ${exbBox(it)}
+    <p style="font-size:15px;margin:8px 0 0;color:var(--ink)">${esc(it.q)}</p>
+    <div style="margin-top:12px">
+      ${it.o.map(function(o,j){return `<button class="qopt ${EXN.pick===j?'sel':''}" onclick="exbPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`}).join('')}
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn" onclick="exbNext()" ${EXN.pick===null?'style="opacity:.45"':''}>${EXN.i+1>=n?'سلّم الامتحان':'السؤال اللي بعده'}</button></div>
+  </div>
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -2673,6 +2818,7 @@ function render(){
   else if(v==='tap')html=viewTap();
   else if(v==='daily')html=viewDaily();
   else if(v==='exama1')html=viewExamA1();
+  else if(v==='exama2')html=viewExamA2();
   else if(v==='sounds')html=viewSounds();
   else if(v==='tips')html=viewTips();
   else if(v==='roadmap')html=viewRoadmap();
