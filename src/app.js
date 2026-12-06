@@ -825,6 +825,7 @@ function viewMore(){
     [ic('target',20),'تحدي يومي','٨ أسئلة كل يوم وسلسلة','daily'],
     [ic('book',20),'مفردات أكاديمية','٦٣ كلمة أكاديمية باختبار وأمثلة','acadvocab'],
     [ic('search',20),'بطاقات بالصور','٢٣ كلمة بالصورة والمقال باختبار','piccards'],
+    [ic('abc',20),'مدرّب المقالات','der · die · das من كلمات دروسك','artikel'],
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
@@ -3235,6 +3236,84 @@ function viewPicCards(){
   </div></div>`;
 }
 
+/* ---------- article trainer (v6.3) ---------- */
+let AKS={mode:'home',qi:0,score:0,pick:null,q:[],lvl:'all'};
+function akPool(){
+  const seen={};const out=[];
+  allVocab().forEach(function(v){
+    const m=/^(der|die|das)\s+([^\s,\/(]+)/i.exec(String(v.de).trim());
+    if(!m)return;const k=m[2].toLowerCase();if(seen[k])return;seen[k]=1;
+    if(AKS.lvl!=='all'&&v.level!==AKS.lvl)return;
+    out.push({art:m[1].toLowerCase(),de:m[2],ar:v.ar,level:v.level});
+  });
+  return out;
+}
+function akHint(w){
+  const d=w.de.toLowerCase();
+  if(/(ung|heit|keit|schaft|tion|tät|ik|ur)$/.test(d))return 'النهاية دي غالبًا مع die';
+  if(/(chen|lein|ment|um)$/.test(d))return 'النهاية دي غالبًا مع das';
+  if(/(ismus|ling|er)$/.test(d))return 'النهاية دي غالبًا مع der';
+  return 'مفيش قاعدة واضحة، احفظ الكلمة مع المقال';
+}
+function akStart(l){
+  if(l)AKS.lvl=l;
+  const p=akPool();const a=S.ak||(S.ak={best:0,round:0,total:0,right:0});
+  const n=Math.min(10,p.length);const step=7;let s=(a.round*13)%p.length;a.round++;save();
+  AKS.q=[];const used={};
+  for(let i=0;i<n;i++){while(used[s])s=(s+1)%p.length;used[s]=1;AKS.q.push(p[s]);s=(s+step)%p.length}
+  AKS.mode='quiz';AKS.qi=0;AKS.score=0;AKS.pick=null;render();
+}
+function akPick(x){
+  if(AKS.pick!==null)return;AKS.pick=x;const w=AKS.q[AKS.qi];const a=S.ak;a.total++;
+  if(x===w.art){AKS.score++;a.right++;S.xp+=2}
+  save();render();
+}
+function akNext(){
+  if(AKS.pick===null)return;
+  if(AKS.qi+1>=AKS.q.length){AKS.mode='res';const a=S.ak;if(AKS.score>a.best)a.best=AKS.score;save();render();return}
+  AKS.qi++;AKS.pick=null;render();
+}
+function viewArtikel(){
+  const ART=['der','die','das'];
+  if(AKS.mode==='quiz'){
+    const w=AKS.q[AKS.qi];
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="AKS.mode='home';render()">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">der · die · das</h2><p class="lsub">سؤال ${AKS.qi+1} من ${AKS.q.length}</p></div></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct(AKS.qi,AKS.q.length)}%"></i></div>
+    <div class="card center" style="margin-top:12px">
+      <p class="small">المقال الصح لكلمة:</p>
+      <h2 style="direction:ltr;margin:6px 0 2px;font-size:30px">${esc(w.de)}</h2>
+      <p class="small">${esc(w.ar)}</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
+      ${ART.map(function(x){let cls='qopt';if(AKS.pick!==null){if(x===w.art)cls+=' ok';else if(x===AKS.pick)cls+=' bad'}
+        return `<button class="${cls}" style="justify-content:center;direction:ltr" onclick="akPick('${x}')"><span class="v" style="font-weight:800;font-size:18px">${x}</span></button>`}).join('')}
+      </div>
+      ${AKS.pick!==null?`<p class="small" style="margin-top:12px">${AKS.pick===w.art?'صح!':'الصح: '+esc(w.art)+' '+esc(w.de)}</p><p class="small" style="color:var(--gold)">${akHint(w)}</p>`:''}
+      <div class="actions" style="margin-top:12px"><button class="btn" onclick="akNext()" ${AKS.pick===null?'style="opacity:.45"':''}>${AKS.qi+1>=AKS.q.length?'شوف النتيجة':'السؤال اللي بعده'}</button></div>
+    </div></div>`;
+  }
+  if(AKS.mode==='res'){
+    const a=S.ak;
+    return `<div class="wrap"><div class="center" style="padding:24px 0 8px"><div style="color:var(--gold);display:flex;justify-content:center">${ic('target',48)}</div>
+      <h2 style="margin:10px 0 2px">${AKS.score} من ${AKS.q.length}</h2><p class="small">أحسن نتيجة: ${a.best} من ${AKS.q.length}</p></div>
+      <button class="btn" onclick="akStart()">جولة جديدة</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="AKS.mode='home';render()">رجوع</button></div>`;
+  }
+  const a=S.ak||{best:0,total:0,right:0};
+  const pr=a.total?Math.round(a.right*100/a.total):0;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">مدرّب المقالات</h2><p class="lsub">der · die · das من كلمات دروسك</p></div></div>
+  <div class="card" style="margin-top:12px"><p class="small">المقال بيتحفظ مع الكلمة، فتدرّب عليه. اختر المستوى وابدأ جولة ١٠ أسئلة.</p>
+    <p class="small" style="margin-top:6px">دقتك الكلية: ${pr}% (${a.right} من ${a.total})</p></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px">
+  ${['all','A1','A2','B1','B2','C1','C2'].map(function(l){return `<button class="btn ${AKS.lvl===l?'gold':'ghost'}" style="padding:10px 4px" onclick="AKS.lvl='${l}';render()">${l==='all'?'الكل':l}</button>`}).join('')}
+  </div>
+  <button class="btn gold" style="margin-top:14px" onclick="akStart()">${ic('target',16)} ابدأ جولة (${akPool().length} كلمة متاحة)</button>
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -3639,6 +3718,7 @@ function render(){
   else if(v==='daily')html=viewDaily();
   else if(v==='acadvocab')html=viewAcadVocab();
   else if(v==='piccards')html=viewPicCards();
+  else if(v==='artikel')html=viewArtikel();
   else if(v==='exama1')html=viewExamA1();
   else if(v==='exama2')html=viewExamA2();
   else if(v==='exama3')html=viewExamA3();
