@@ -466,6 +466,7 @@ function ring(p){
   <circle cx="37" cy="37" r="${r}" stroke="url(#g)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/>
   <defs><linearGradient id="g"><stop offset="0" stop-color="#f2b705"/><stop offset="1" stop-color="#e03e3e"/></linearGradient></defs></svg>`;
 }
+function lvlLabel(x){return x==='WORK'?'مسار الشغل':x}
 function viewLevels(){
   return `<div class="wrap">
   <h2 style="font-size:20px;margin:18px 0 4px">المستويات</h2>
@@ -510,7 +511,7 @@ function viewLesson(id){
   else body=stepEx(l);
   return `<div class="wrap">
   <div class="lhead"><button class="back" onclick="go('level','${l.level}')">›</button>
-    <div><p class="lsub">${l.level} · درس ${l.n}</p><h2 class="ltitle">${esc(l.de)}</h2></div></div>
+    <div><p class="lsub">${lvlLabel(l.level)} · درس ${l.n}</p><h2 class="ltitle">${esc(l.de)}</h2></div></div>
   <div class="steps">${steps.map((s,i)=>`<i class="${i<=L.step?'on':''}"></i>`).join('')}</div>
   ${body}
   <button class="btn ghost" style="margin-top:14px" onclick="qzStart('${l.id}')">${ic('target',16)} اختبر نفسك · 5 أسئلة${qzBest(l.id)!==null?' · أحسن نتيجة '+qzBest(l.id)+'/5':''}</button>
@@ -1223,7 +1224,7 @@ function viewQuiz(id){
   const right=answered&&QZ.ans===q.ans;
   return `<div class="wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
-    <div><p class="lsub" style="margin:0">${l.level} · درس ${l.n}</p><b style="font-size:15px">اختبر نفسك</b></div>
+    <div><p class="lsub" style="margin:0">${lvlLabel(l.level)} · درس ${l.n}</p><b style="font-size:15px">اختبر نفسك</b></div>
     <span class="pill">${QZ.i+1} من ${n}</span>
   </div>
   <div class="bar"><i style="width:${pct(QZ.i,n)}%"></i></div>
@@ -1476,7 +1477,7 @@ function viewDlg(id){
   const right=answered&&DLG.pick===q.ans;
   return `<div class="wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
-    <div><p class="lsub" style="margin:0">${l.level} · درس ${l.n}</p><b style="font-size:15px">حوار تفاعلي</b></div>
+    <div><p class="lsub" style="margin:0">${lvlLabel(l.level)} · درس ${l.n}</p><b style="font-size:15px">حوار تفاعلي</b></div>
     <span class="pill">${DLG.i+1} من ${n}</span>
   </div>
   <div class="bar"><i style="width:${pct(DLG.i,n)}%"></i></div>
@@ -1580,7 +1581,7 @@ function viewSpeak(id){
   const recd=!!REC.url;
   return `<div class="wrap">
   <div class="lhead"><button class="back" onclick="go('lesson','${l.id}')">›</button>
-    <div><p class="lsub">${l.level} · درس ${l.n}</p><h2 class="ltitle" style="font-size:18px">تدريب النطق</h2></div></div>
+    <div><p class="lsub">${lvlLabel(l.level)} · درس ${l.n}</p><h2 class="ltitle" style="font-size:18px">تدريب النطق</h2></div></div>
   <p class="small">اسمع الكلمة بالنطق الأصلي، سجّل صوتك، وسمّع نفسك جنبه. المقارنة بأذنك — التطبيق مش بيقيّم نطقك آليًا، ومفيش أي حاجة بتترفع على النت.</p>
   <div class="bar" style="margin-top:10px"><i style="width:${pct(REC.i+1,n)}%"></i></div>
   <div class="card" style="margin-top:12px">
