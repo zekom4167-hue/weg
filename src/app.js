@@ -1,0 +1,2417 @@
+/* Weg — تطبيق كورس الألماني */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const KEY='weg_state_v1';
+const DEF={done:{},saved:{},xp:0,streak:0,lastDay:null,theme:'dark',tmode:'dark',ex:{},rate:0.92,qz:{}};
+let S = Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'));
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function toast(t){let el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1800)}
+function today(){return new Date().toISOString().slice(0,10)}
+
+
+/* ---------- icons ---------- */
+const ICONS={
+ pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ home:'<path d="M3 10.6 12 3l9 7.6V21H3z"/><path d="M9 21v-7h6v7"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h8M8 11h8"/>',
+ refresh:'<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8"/><path d="M20 3v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 16"/><path d="M4 21v-5h5"/>',
+ ruler:'<path d="M3 15 15 3l6 6L9 21z"/><path d="M7 11l2 2M11 7l2 2"/>',
+ dots:'<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
+ speaker:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>',
+ flame:'<path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-5.5 1-7.5z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>',
+ moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+ cap:'<path d="M2 9l10-4 10 4-10 4z"/><path d="M6 11v5c0 1.2 2.7 2 6 2s6-.8 6-2v-5"/>',
+ map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+ bulb:'<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.2 11.1V16h6.4v-1.9A6 6 0 0 0 12 3z"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/>',
+ check:'<path d="M20 6.5 9.2 17.3 4 12.1"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/>',
+ abc:'<text x="12" y="16" font-size="9" font-family="Arial" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">ABC</text>',
+ eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ download:'<path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M4 20h16"/>',
+ bell:'<path d="M18 16V11a6 6 0 1 0-12 0v5l-2 3h16z"/><path d="M9.5 19.5a2.5 2.5 0 0 0 5 0"/>',
+ chart:'<path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/>',
+ zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+ star:'<path d="M12 3.6l2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z"/>'
+};
+function ic(n,size=20){
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;flex:none">${ICONS[n]||''}</svg>`;
+}
+
+/* ---------- speech ---------- */
+let voice=null;
+function pickVoice(){
+  const vs=speechSynthesis.getVoices()||[];
+  voice=vs.find(v=>/de[-_]DE/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang))||null;
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t,rate){
+  if(!('speechSynthesis' in window)){toast('الصوت مش متاح على المتصفح ده');return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  const base=(S.rate||0.92);
+  u.lang='de-DE';u.rate=Math.max(0.4,Math.min(1.5,base*(rate||1)));u.pitch=1;
+  if(voice)u.voice=voice;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- data helpers ---------- */
+const LESSONS=DATA.lessons;
+const byLevel=l=>LESSONS.filter(x=>x.level===l);
+const LIDS=DATA.levels.map(l=>l.id);
+function lesson(id){return LESSONS.find(l=>l.id===id)}
+function allVocab(){return LESSONS.flatMap(l=>l.vocab.map(v=>({de:v[0],ar:v[1],note:v[2],lesson:l.id,level:l.level})))}
+function levelDone(l){const ls=byLevel(l);return ls.filter(x=>S.done[x.id]).length}
+function pct(a,b){return b?Math.round(a*100/b):0}
+function fmt(s){
+  s=String(s);
+  const re=/[A-Za-z\u00C0-\u017F][A-Za-z\u00C0-\u017F0-9'\u2019\-]*(?:[ \/][A-Za-z\u00C0-\u017F0-9'\u2019\-]+)*/g;
+  let out='',last=0,m;
+  while((m=re.exec(s))){
+    out+=esc(s.slice(last,m.index))+'<bdi>'+esc(m[0])+'</bdi>';
+    last=m.index+m[0].length;
+  }
+  return out+esc(s.slice(last));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'\u2019'}[c]))}
+function wordOfDay(){
+  const all=allVocab();const d=new Date();
+  const seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
+  return all[seed%all.length];
+}
+function nextLesson(){
+  for(const l of LESSONS){if(!S.done[l.id])return l}
+  return LESSONS[LESSONS.length-1];
+}
+function totalDone(){return LESSONS.filter(l=>S.done[l.id]).length}
+function savedCount(){return Object.keys(S.saved).length}
+function dueCount(){const t=today();return Object.values(S.saved).filter(w=>!w.due||w.due<=t).length}
+
+/* ---------- offline / install (v1.5) ---------- */
+let OFF = navigator.onLine === false;
+let INSTALL_EVT = null;
+window.addEventListener('online',function(){OFF=false;render()});
+window.addEventListener('offline',function(){OFF=true;render()});
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INSTALL_EVT=e;render()});
+function offlineBar(){
+  return OFF?'<div class="offbar">'+ic('info',14)+' انت أوفلاين — كل حاجة شغالة، وتقدّمك محفوظ على جهازك</div>':'';
+}
+function installApp(){
+  if(INSTALL_EVT){
+    INSTALL_EVT.prompt();
+    INSTALL_EVT.userChoice.then(function(){INSTALL_EVT=null;render()});
+    return;
+  }
+  toast('من قائمة المتصفح ⋮ اختار «إضافة للشاشة الرئيسية»');
+}
+
+/* ---------- shell ---------- */
+function header(){
+  return `<div class="flagline"><i></i><i></i><i></i></div>
+  <div class="wrap hd">
+    <div class="brand">
+      <div class="logo">W</div>
+      <div><h1>Weg</h1><small>طريقك للألماني · A1–C2</small></div>
+    </div>
+    <div class="stat">${ic('flame',15)} ${S.streak}</div>
+    <button class="iconbtn" onclick="toggleTheme()">${S.theme==='dark'?ic('sun',18):ic('moon',18)}</button>
+  </div>`;
+}
+function nav(active){
+  const items=[['home',ic('home',20),'الرئيسية'],['levels',ic('book',20),'المستويات'],['review',ic('refresh',20),'المراجعة'],['grammar',ic('ruler',20),'القواعد'],['more',ic('dots',20),'أكتر']];
+  const dc=dueCount();
+  return `<nav><div class="in">${items.map(([k,e,t])=>`<button class="${active===k?'on':''}" onclick="go('${k}')"><b>${e}</b>${t}${k==='review'&&dc?`<i class="nb">${dc}</i>`:''}</button>`).join('')}</div></nav>`;
+}
+function toggleTheme(){
+  const cur=effTheme();
+  S.tmode=cur==='dark'?'light':'dark';S.theme=S.tmode;save();
+  applyTheme();lastEff=effTheme();render();
+}
+
+/* ---------- router ---------- */
+let route={v:'home',id:null};
+function go(v,id){route={v,id};location.hash='#/'+v+(id?'/'+id:'');window.scrollTo(0,0);render()}
+function parseHash(){
+  const p=(location.hash||'#/home').replace(/^#\/?/,'').split('/');
+  route={v:p[0]||'home',id:p[1]||null,step:p[2]!==undefined?+p[2]:null};
+}
+window.addEventListener('hashchange',()=>{parseHash();render()});
+
+/* ---------- views ---------- */
+function viewHome(){
+  const nl=nextLesson();
+  const done=totalDone(), all=LESSONS.length, p=pct(done,all);
+  const w=wordOfDay();
+  const lv=DATA.levels.find(x=>x.id===nl.level);
+  return `<div class="wrap">
+  <div class="hero">
+    <div class="greet">Guten Tag</div>
+    <div class="big">${done===all?'خلصت كل الدروس!':'كمّل من حيث وقفت'}</div>
+    <div class="sub">${done===all?'مبروك، راجع بقى كل يوم عشان ماتنساش':'درسك الجاي: '+esc(nl.de)}</div>
+    <div class="row">
+      <div class="ring">${ring(p)}<b>${p}%</b></div>
+      <div style="flex:1">
+        <button class="btn" onclick="go('lesson','${nl.id}')">${done===all?'مراجعة درس':'ابدأ الدرس'}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="statbox"><b>${S.xp}</b><span>نقطة XP</span></div>
+    <div class="statbox"><b>${done}/${all}</b><span>دروس مكتملة</span></div>
+    <div class="statbox"><b>${savedCount()}</b><span>كلمة محفوظة</span></div>
+  </div>
+
+  <div class="card tight" onclick="go('goal')" style="display:flex;align-items:center;gap:12px">
+    <div style="color:var(--gold)">${ic('target',22)}</div>
+    <div style="flex:1">
+      <b style="font-size:14px">هدف اليوم</b>
+      <p id="goaltxt">${goalMins()} من ${goal().min} دقيقة</p>
+      <div class="bar" style="margin-top:8px"><i id="goalbar" style="width:${goalPct()}%"></i></div>
+    </div>
+    <div style="color:var(--muted)">›</div>
+  </div>
+
+  <div class="card tight" onclick="go('review')" style="display:flex;align-items:center;gap:12px">
+    <div style="color:var(--gold)">${ic('refresh',22)}</div>
+    <div style="flex:1">
+      <b style="font-size:14px">مراجعة النهارده</b>
+      <p>${dueCount()?`${dueCount()} كلمة مستنية تراجعها`:'مفيش كلمات مستحقة — احفظ كلمات من الدروس'}</p>
+    </div>
+    <div style="color:var(--muted)">›</div>
+  </div>
+
+  <div class="card tight" onclick="go('reminder')" style="display:flex;align-items:center;gap:12px">
+    <div style="color:var(--gold)">${ic('bell',22)}</div>
+    <div style="flex:1">
+      <b style="font-size:14px">تذكير يومي</b>
+      <p>${rem().on?'كل يوم '+fmtTime(rem().time)+(doneToday()?' · ذاكرت النهارده ✓':' · لسه ماذاكرتش النهارده'):'مقفول — دوس تظبطه'}</p>
+    </div>
+    <div style="color:var(--muted)">›</div>
+  </div>
+
+  <div class="sectitle"><h2>كلمة اليوم</h2><span class="pill gold">${w.level}</span></div>
+  <div class="vocab">
+    <button class="speak" onclick="speak('${esc(w.de)}')">${ic('speaker',16)}</button>
+    <div class="w"><b>${esc(w.de)}</b><span>${esc(w.ar)}</span>${w.note?`<em>${esc(w.note)}</em>`:''}</div>
+    <button class="star ${S.saved[w.de]?'on':''}" onclick="toggleSave('${esc(w.de)}','${esc(w.ar)}','${esc(w.note||'')}')">★</button>
+  </div>
+
+  <div class="sectitle"><h2>مستواك</h2><a onclick="go('levels')">كل المستويات ›</a></div>
+  <div class="lvl" onclick="go('level','${lv.id}')">
+    <div class="badge">${lv.n}</div>
+    <div class="info"><b>${lv.n} · ${esc(lv.t)}</b><span>${esc(lv.d)}</span>
+      <div class="bar"><i style="width:${pct(levelDone(lv.id),byLevel(lv.id).length)}%"></i></div></div>
+    <div class="go">›</div>
+  </div>
+
+  <div class="grid">
+    <button class="tile" onclick="go('placement')"><span class="em">${ic('target',22)}</span><b>اختبار تحديد المستوى</b><span>22 سؤال</span></button>
+    <button class="tile" onclick="go('verbs')"><span class="em">${ic('abc',22)}</span><b>مصرّف الأفعال</b><span>${DATA.verbs.length} فعل</span></button>
+    <button class="tile" onclick="go('dict')"><span class="em">${ic('search',22)}</span><b>القاموس</b><span>${allVocab().length} كلمة</span></button>
+    <button class="tile" onclick="go('grammar')"><span class="em">${ic('ruler',22)}</span><b>القواعد</b><span>${LESSONS.length}+ موضوع</span></button>
+    <button class="tile" onclick="go('exams')"><span class="em">${ic('cap',22)}</span><b>الامتحانات</b><span>Goethe · telc · TestDaF</span></button>
+    <button class="tile" onclick="go('plan')"><span class="em">${ic('map',22)}</span><b>خطة ٣٠ يوم</b><span>${planCount().done} من 30 يوم</span></button>
+  </div>
+  <p class="small center" style="margin:18px 0 8px">نسخة ${DATA.version} · ${DATA.lessons.length} درس · ${allVocab().length} كلمة</p>
+  </div>`;
+}
+function ring(p){
+  const r=32,c=2*Math.PI*r,off=c*(1-p/100);
+  return `<svg width="74" height="74"><circle cx="37" cy="37" r="${r}" stroke="var(--card2)" stroke-width="7" fill="none"/>
+  <circle cx="37" cy="37" r="${r}" stroke="url(#g)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/>
+  <defs><linearGradient id="g"><stop offset="0" stop-color="#f2b705"/><stop offset="1" stop-color="#e03e3e"/></linearGradient></defs></svg>`;
+}
+function lvlLabel(x){return x==='WORK'?'مسار الشغل':x==='MED'?'مسار طبي':x==='GOV'?'مسار حكومي':x==='STU'?'مسار دراسة':x==='TRV'?'مسار سفر':x==='DAY'?'مسار يومي':x==='INS'?'مسار تأمين':x==='KID'?'مسار أطفال':x==='JOB'?'مسار مقابلات':x==='EXAM'?'مسار امتحان':x==='FIT'?'مسار صحة':x==='RES'?'مسار مطاعم':x==='CAR'?'مسار سيارات':x==='HOB'?'مسار هوايات':x==='ADV'?'مسار محادثة':x==='LAW'?'مسار قانون':x}
+function viewLevels(){
+  return `<div class="wrap">
+  <h2 style="font-size:20px;margin:18px 0 4px">المستويات</h2>
+  <p class="small">من الصفر (A1) لحد الإتقان (C2) — نفس تقسيم الإطار الأوروبي CEFR.</p>
+  ${DATA.levels.map(l=>{
+    const ls=byLevel(l.id),d=levelDone(l.id);
+    return `<div class="lvl ${d===ls.length?'done':''}" onclick="go('level','${l.id}')">
+      <div class="badge">${l.n}</div>
+      <div class="info"><b>${esc(l.t)}</b><span>${esc(l.d)}</span>
+      <div class="bar"><i style="width:${pct(d,ls.length)}%"></i></div></div>
+      <div class="go">${d}/${ls.length}</div></div>`}).join('')}
+  <p class="small center" style="margin-top:16px">التقديرات مقاربة، مش معادلة رسمية.</p>
+  </div>`;
+}
+function viewLevel(id){
+  const l=DATA.levels.find(x=>x.id===id);
+  const ls=byLevel(id);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('levels')">›</button>
+    <div><h2 class="ltitle" style="font-size:18px">${l.n} · ${esc(l.t)}</h2>
+    <p class="lsub">${esc(l.eq)}</p></div></div>
+  <div class="card tight"><p>${esc(l.d)}</p></div>
+  ${ls.map((x,i)=>{const ok=S.done[x.id];return `<button class="lesson ${ok?'ok':''}" onclick="go('lesson','${x.id}')">
+    <div class="num">${ok?'✓':i+1}</div>
+    <div class="t"><b>${esc(x.de)}</b><span>${esc(x.ar)}</span></div>
+    <div class="go">${qzBest(x.id)!==null?`<span class="pill gold">${qzBest(x.id)}/5</span> `:''}›</div></button>`}).join('')}
+  </div>`;
+}
+
+/* ---------- lesson player ---------- */
+let L={step:0,id:null};
+function viewLesson(id){
+  if(L.id!==id){L={step:0,id:id};exState={}}
+  if(route.step!==null&&route.step!==undefined&&!isNaN(route.step))L.step=Math.max(0,Math.min(4,route.step));
+  const l=lesson(id);if(!l)return `<div class="wrap"><p>الدرس مش موجود</p></div>`;
+  const steps=['مفردات','قواعد','حوار','استماع','تمارين'];
+  let body='';
+  if(L.step===0)body=stepVocab(l);
+  else if(L.step===1)body=stepGrammar(l);
+  else if(L.step===2)body=stepDialog(l);
+  else if(L.step===3)body=stepListen(l);
+  else body=stepEx(l);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('level','${l.level}')">›</button>
+    <div><p class="lsub">${lvlLabel(l.level)} · درس ${l.n}</p><h2 class="ltitle">${esc(l.de)}</h2></div></div>
+  <div class="steps">${steps.map((s,i)=>`<i class="${i<=L.step?'on':''}"></i>`).join('')}</div>
+  ${body}
+  <button class="btn ghost" style="margin-top:14px" onclick="qzStart('${l.id}')">${ic('target',16)} اختبر نفسك · 5 أسئلة${qzBest(l.id)!==null?' · أحسن نتيجة '+qzBest(l.id)+'/5':''}</button>
+  <button class="btn ghost" style="margin-top:8px" onclick="wrStart('${l.id}')">${ic('pen',16)} تمرين كتابة · 5 جمل${wrBest(l.id)!==null?' · أحسن نتيجة '+wrBest(l.id)+'/5':''}</button>
+  </div>`;
+}
+function stepVocab(l){
+  return `<p class="small">${esc(l.ar)} — ${fmt(l.goal)}</p>
+  <button class="btn gold" style="margin:10px 0 4px" onclick="speakStart('${l.id}')">${ic('speaker',16)} تدريب النطق · سجّل وقارن</button>
+  ${l.vocab.map(v=>`<div class="vocab">
+    <button class="speak" onclick="speak('${esc(v[0])}')">${ic('speaker',16)}</button>
+    <div class="w"><b>${esc(v[0])}</b><span>${esc(v[1])}</span>${v[2]?`<em>${esc(v[2])}</em>`:''}</div>
+    <button class="star ${S.saved[v[0]]?'on':''}" onclick="toggleSave('${esc(v[0])}','${esc(v[1])}','${esc(v[2]||'')}')">★</button>
+  </div>`).join('')}
+  <div class="actions">
+    <button class="btn ghost" onclick="speakAll(${JSON.stringify(l.vocab.map(v=>v[0])).replace(/"/g,'&quot;')})">${ic('speaker',16)} اسمع الكل</button>
+    <button class="btn" onclick="nextStep()">التالي: القواعد</button>
+  </div>`;
+}
+function speakAll(arr){arr.forEach((w,i)=>setTimeout(()=>speak(w),i*1500))}
+function stepGrammar(l){
+  const g=l.grammar;
+  return `<div class="card gram"><b class="gt">${esc(g.t)}</b><p>${fmt(g.b)}</p>
+    ${g.table?`<table><tr>${g.table.h.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>
+      ${g.table.r.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`:''}
+  </div>
+  <div class="actions">
+    <button class="btn ghost" onclick="prevStep()">رجوع</button>
+    <button class="btn" onclick="nextStep()">التالي: الحوار</button>
+  </div>`;
+}
+function stepDialog(l){
+  return `<div class="card tight" style="display:flex;align-items:center;justify-content:space-between">
+    <b style="font-size:14px">${esc(l.dialog.t)}</b>
+    <button class="btn sm gold" onclick='playDialog(${JSON.stringify(l.dialog.lines.map(x=>x[1])).replace(/"/g,"&quot;")})'>▶ اسمع الحوار</button>
+  </div>
+  <div class="dlg">${l.dialog.lines.map(x=>`<div class="line">
+    <div class="who">${esc(x[0])}</div>
+    <div class="de" onclick="speak('${esc(x[1])}')">${esc(x[1])} ${ic('speaker',14)}</div>
+    <div class="ar">${fmt(x[2])}</div></div>`).join('')}</div>
+  ${speedRow()}
+  <button class="btn gold" style="margin-top:10px" onclick="dlgStart('${l.id}')">${ic('speaker',16)} حوار تفاعلي · اختار ردك${dlgBest(l.id)!==null?' · أحسن '+dlgBest(l.id)+'/5':''}</button>
+  <div class="actions">
+    <button class="btn ghost" onclick="prevStep()">رجوع</button>
+    <button class="btn" onclick="nextStep()">التالي: الاستماع</button>
+  </div>`;
+}
+function playDialog(lines){lines.forEach((t,i)=>setTimeout(()=>speak(t),i*2600))}
+
+/* ---------- listening step (v1.1) ---------- */
+let lst={};
+function listenState(l){
+  if(!lst[l.id]){
+    const lines=l.dialog.lines;
+    const n=lines.length;
+    const idx=[0,Math.min(2,n-1),Math.min(4,n-1)].filter((v,i,a)=>a.indexOf(v)===i);
+    const shuffled=idx.slice().sort((a,b)=>((a*3+1)%7)-((b*3+1)%7));
+    const li=n>1?1:0;
+    const raw=lines[li][1].replace(/[.,!?]+$/,'');
+    const words=raw.split(' ');
+    const bi=Math.max(1,Math.min(words.length-1,Math.floor(words.length/2)));
+    const blank=words[bi].replace(/[.,!?]/g,'');
+    const masked=words.map((w,k)=>k===bi?'___':w).join(' ')+'.';
+    lst[l.id]={idx,shuffled,li,blank,masked,built:[],okA:false,chkA:false,okB:false,chkB:false,val:''};
+  }
+  return lst[l.id];
+}
+function speedRow(){
+  const opts=[[0.7,'بطيء'],[0.85,'متوسط'],[1,'عادي'],[1.15,'سريع']];
+  const cur=S.rate||0.92;
+  return `<div class="card tight"><div class="small" style="margin-bottom:8px">سرعة الصوت</div>
+  <div class="chips">${opts.map(([v,t])=>`<button class="chip ${Math.abs(cur-v)<0.04?'sel':''}" onclick="setRate(${v})">${t}</button>`).join('')}</div></div>`;
+}
+function setRate(v){S.rate=v;save();toast('سرعة الصوت '+Math.round(v*100)+'%');render()}
+function lstAdd(i){const st=lst[L.id];if(!st)return;if(st.built.includes(i))return;st.built.push(i);st.chkA=false;render()}
+function lstUn(j){const st=lst[L.id];if(!st)return;st.built.splice(j,1);st.chkA=false;render()}
+function lstCheck(){
+  const st=lst[L.id];if(!st)return;
+  st.okA=st.built.length===st.idx.length&&st.built.every((v,k)=>v===st.idx[k]);
+  st.chkA=true;if(st.okA)S.xp+=4;save();render();
+}
+function lstCheckB(){
+  const st=lst[L.id];if(!st)return;
+  const el=$('#lb');if(el)st.val=el.value;
+  st.okB=(st.val||'').trim().toLowerCase().replace(/[.,!?]/g,'')===st.blank.toLowerCase();
+  st.chkB=true;if(st.okB)S.xp+=4;save();render();
+}
+function stepListen(l){
+  const st=listenState(l);
+  const lines=l.dialog.lines;
+  const say=JSON.stringify(lines.map(x=>x[1])).replace(/"/g,'&quot;');
+  return `<div class="card tight">
+    <b style="font-size:14px">استماع مطوّل: ${esc(l.dialog.t)}</b>
+    <p class="small" style="margin:6px 0 10px">اسمع الحوار كامل من غير ما تقرا، وبعدين جاوب على السؤالين.</p>
+    <button class="btn gold" onclick='playDialog(${say})'>▶ اسمع الحوار كامل</button>
+  </div>
+  ${speedRow()}
+  <div class="ex">
+    <div class="q">١. رتّب الأسطر بالترتيب اللي سمعته:</div>
+    <div class="build">${st.built.map((i,j)=>`<button class="chip" onclick="lstUn(${j})">${esc(lines[i][1])}</button>`).join('')}</div>
+    <div class="chips">${st.shuffled.map(i=>`<button class="chip ${st.built.includes(i)?'used':''}" onclick="lstAdd(${i})">${esc(lines[i][1])}</button>`).join('')}</div>
+    ${st.chkA?`<div class="fb ${st.okA?'ok':'bad'}">${st.okA?'✓ ترتيب صح':'✗ الترتيب الصح: '+st.idx.map(i=>esc(lines[i][1])).join(' ← ')}</div>`:''}
+    ${st.chkA?'':`<div class="actions"><button class="btn ghost sm" onclick="lstCheck()">تحقّق</button></div>`}
+  </div>
+  <div class="ex">
+    <div class="q">٢. اسمع السطر ده واكتب الكلمة الناقصة:<span class="de">${esc(st.masked)}</span></div>
+    <button class="btn ghost sm" onclick="speak('${esc(lines[st.li][1])}')">${ic('speaker',16)} اسمع السطر</button>
+    <input class="inp" style="margin-top:8px" id="lb" value="${esc(st.val||'')}" placeholder="الكلمة الناقصة" oninput="lst[L.id].val=this.value">
+    ${st.chkB?`<div class="fb ${st.okB?'ok':'bad'}">${st.okB?'✓ صح':'✗ الصح: '+esc(st.blank)}</div>`:''}
+    ${st.chkB?'':`<div class="actions"><button class="btn ghost sm" onclick="lstCheckB()">تحقّق</button></div>`}
+  </div>
+  <div class="actions">
+    <button class="btn ghost" onclick="prevStep()">رجوع</button>
+    <button class="btn" onclick="nextStep()">التالي: التمارين</button>
+  </div>`;
+}
+
+function stepEx(l){
+  return `${l.ex.map((e,i)=>exHtml(e,i)).join('')}
+  <div class="card tight center">
+    <b style="font-size:14px">جملة النطق</b>
+    <p style="direction:ltr;font-size:15px;color:var(--ink);margin:6px 0">${esc(l.speak)}</p>
+    <button class="btn gold sm" onclick="speak('${esc(l.speak)}',0.8)">${ic('speaker',16)} اسمعها وكررها</button>
+  </div>
+  <div class="actions">
+    <button class="btn ghost" onclick="prevStep()">رجوع</button>
+    <button class="btn" onclick="finishLesson('${l.id}')">خلّص الدرس ✓</button>
+  </div>`;
+}
+let exState={};
+function exHtml(e,i){
+  const st=exState[i]||{};
+  let inner='',prompt='';
+  if(e.k==='mcq'){
+    prompt=`<div class="q">${i+1}. ${esc(e.q)}</div>`;
+    inner=`<div class="opts">${e.o.map((o,j)=>{
+      let c='opt';if(st.sel===j)c+=' sel';
+      if(st.checked){if(j===e.a)c+=' right';else if(st.sel===j)c+=' wrong'}
+      return `<button class="${c}" onclick="pick(${i},${j},${e.a})">${esc(o)}</button>`}).join('')}</div>`;
+  }else if(e.k==='fill'){
+    prompt=`<div class="q">${i+1}. اكمل الفراغ:<span class="de">${esc(e.q)}</span>${e.hint?`<span class="small">تلميح: ${esc(e.hint)}</span>`:''}</div>`;
+    inner=`<input class="inp" id="in${i}" value="${esc(st.val||'')}" placeholder="اكتب الإجابة" oninput="exState[${i}]={...(exState[${i}]||{}),val:this.value}">`;
+  }else if(e.k==='order'){
+    prompt=`<div class="q">${i+1}. ${esc(e.q)}</div>`;
+    inner=`<div class="build" id="bd${i}">${(st.built||[]).map((w,j)=>`<button class="chip" onclick="unbuild(${i},${j})">${esc(w)}</button>`).join('')}</div>
+    <div class="chips">${e.w.map((w,j)=>`<button class="chip ${(st.used||[]).includes(j)?'used':''}" onclick="build(${i},${j},'${esc(w)}')">${esc(w)}</button>`).join('')}</div>`;
+  }else{
+    prompt=`<div class="q">${i+1}. ${esc(e.q)}</div>`;
+    inner=`<button class="btn ghost sm" onclick="speak('${esc(e.a)}',0.85)">${ic('speaker',16)} اسمع</button>
+    <input class="inp" style="margin-top:8px" id="in${i}" value="${esc(st.val||'')}" placeholder="اكتب اللي سمعته" oninput="exState[${i}]={...(exState[${i}]||{}),val:this.value}">`;
+  }
+  const fb=st.checked?`<div class="fb ${st.ok?'ok':'bad'}">${st.ok?'✓ صح':'✗ الصح: '+esc(e.a)}</div>`:'';
+  return `<div class="ex">${prompt}${inner}${fb}
+    <div class="actions">${st.checked?'':`<button class="btn ghost sm" onclick="checkEx(${i})">تحقّق</button>`}</div>
+  </div>`;
+}
+function pick(i,j,a){
+  exState[i]={sel:j,checked:true,ok:j===a};
+  if(j===a)S.xp+=2;save();render();
+}
+function build(i,j,w){
+  const st=exState[i]||{};st.built=[...(st.built||[]),w];st.used=[...(st.used||[]),j];st.checked=false;exState[i]=st;render();
+}
+function unbuild(i,j){
+  const st=exState[i];st.built.splice(j,1);st.checked=false;exState[i]=st;render();
+}
+function checkEx(i){
+  const l=lesson(L.id),e=l.ex[i],st=exState[i]||{};
+  let ok=false;
+  if(e.k==='fill'){const v=($('#in'+i)?.value||st.val||'').trim();st.val=v;ok=v.toLowerCase()===e.a.toLowerCase()}
+  else if(e.k==='order'){ok=(st.built||[]).join(' ')===e.a}
+  else if(e.k==='listen'){const v=($('#in'+i)?.value||st.val||'').trim().replace(/[.,!?]/g,'').toLowerCase();st.val=v;ok=v===e.a.replace(/[.,!?]/g,'').toLowerCase()}
+  st.checked=true;st.ok=ok;exState[i]=st;if(ok)S.xp+=3;save();render();
+}
+function nextStep(){L.step=Math.min(4,L.step+1);window.scrollTo(0,0);render()}
+function prevStep(){L.step=Math.max(0,L.step-1);window.scrollTo(0,0);render()}
+function finishLesson(id){
+  const first=!S.done[id];
+  S.done[id]=true;
+  S.lastStudy=today();
+  if(first)logInc('l');
+  if(first)S.xp+=25;
+  const t=today();
+  if(S.lastDay!==t){
+    const y=new Date(Date.now()-864e5).toISOString().slice(0,10);
+    S.streak=(S.lastDay===y?S.streak:0)+1;S.lastDay=t;
+  }
+  save();
+  const l=lesson(id);
+  const idx=LIDS.indexOf(l.level);
+  const nxt=LESSONS[LESSONS.indexOf(l)+1];
+  render();
+  toast(first?'✓ اتحفظ الدرس +25 XP':'الدرس محفوظ');
+  setTimeout(()=>{
+    $('#main').innerHTML=`<div class="wrap center" style="padding-top:40px">
+      <div style="color:var(--ok);display:flex;justify-content:center">${ic('check',56)}</div>
+      <h2 style="margin:10px 0 4px">Sehr gut!</h2>
+      <p class="small">خلصت درس «${esc(l.de)}»</p>
+      <div class="stats" style="margin-top:18px">
+        <div class="statbox"><b>${S.xp}</b><span>XP</span></div>
+        <div class="statbox"><b>${S.streak}</b><span>يوم متواصل</span></div>
+        <div class="statbox"><b>${totalDone()}/${LESSONS.length}</b><span>دروس</span></div>
+      </div>
+      ${nxt?`<button class="btn" style="margin-top:16px" onclick="go('lesson','${nxt.id}')">الدرس الجاي: ${esc(nxt.de)}</button>`:''}
+      <button class="btn ghost" style="margin-top:8px" onclick="go('home')">الرئيسية</button>
+    </div>`;
+  },60);
+}
+
+/* ---------- saved words / spaced repetition (v1.3) ---------- */
+const BOXES=[
+  {n:1,days:0, t:'نفس اليوم', hint:'ترجع تاني النهارده'},
+  {n:2,days:1, t:'يوم واحد',  hint:'ترجع بكره'},
+  {n:3,days:3, t:'3 أيام',    hint:'ترجع بعد 3 أيام'},
+  {n:4,days:7, t:'أسبوع',     hint:'ترجع بعد أسبوع'},
+  {n:5,days:16,t:'16 يوم',    hint:'ترجع بعد 16 يوم'},
+  {n:6,days:35,t:'35 يوم',    hint:'ترجع بعد 35 يوم'}
+];
+const MASTER_DAYS=90;
+function dayAdd(n){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+function daysLeft(due){
+  if(!due)return 0;
+  const a=new Date(due+'T12:00:00').getTime(), b=new Date(today()+'T12:00:00').getTime();
+  return Math.round((a-b)/864e5);
+}
+function normW(w){
+  w=w||{};
+  return {ar:w.ar||'',note:w.note||'',box:Math.min(Math.max(w.box||1,1),6),due:w.due||today(),
+    seen:w.seen||0,ok:w.ok||0,lapses:w.lapses||0,m:!!w.m};
+}
+function dueList(){const t=today();return Object.keys(S.saved).filter(k=>{const w=normW(S.saved[k]);return !w.due||w.due<=t})}
+function masteredCount(){return Object.keys(S.saved).filter(k=>normW(S.saved[k]).m).length}
+function reviewAcc(){
+  let ok=0,seen=0;
+  Object.keys(S.saved).forEach(k=>{const w=normW(S.saved[k]);ok+=w.ok;seen+=w.seen});
+  return seen?Math.round(ok*100/seen):0;
+}
+function dueText(w){
+  const n=daysLeft(w.due);
+  if(w.m)return 'متقنة · بعد '+n+' يوم';
+  if(n<=0)return 'مستحقة النهارده';
+  if(n===1)return 'بكرة';
+  return 'بعد '+n+' يوم';
+}
+function boxDots(w){
+  let h='';
+  for(let i=1;i<=6;i++)h+='<i class="bd'+(i<=w.box?' on':'')+'"></i>';
+  return '<span class="dots">'+h+'</span>';
+}
+function shuffleArr(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}
+  return a;
+}
+function toggleSave(de,ar,note){
+  if(S.saved[de]){delete S.saved[de];toast('اتشالت من المحفوظات')}
+  else{S.saved[de]={ar,note,box:1,due:today(),seen:0,ok:0,lapses:0,m:false};logInc('w');toast('اتحفظت في المراجعة ★')}
+  save();render();
+}
+let RV={mode:null,queue:[],i:0,ok:0,no:0,flip:false,end:false};
+function startReview(mode){
+  const pool=(mode==='all'?Object.keys(S.saved):dueList()).slice();
+  if(!pool.length){toast('مفيش كلمات للمراجعة');return}
+  RV={mode:mode,queue:shuffleArr(pool),i:0,ok:0,no:0,flip:false,end:false};
+  if(route.v!=='review'){go('review');return}
+  window.scrollTo(0,0);render();
+}
+function endReview(){
+  RV={mode:null,queue:[],i:0,ok:0,no:0,flip:false,end:false};
+  if(route.v!=='review'){go('review');return}
+  window.scrollTo(0,0);render();
+}
+function rvFlip(){RV.flip=true;render()}
+function rvSpeak(){const k=RV.queue[RV.i];if(k)speak(k)}
+function rvDel(i){
+  const k=Object.keys(S.saved)[i];
+  if(k){delete S.saved[k];save();toast('اتشالت من المحفوظات');render()}
+}
+function rvGrade(ok){
+  const k=RV.queue[RV.i];
+  if(!k||!S.saved[k])return;
+  const w=normW(S.saved[k]);
+  w.seen++; if(ok)w.ok++; else w.lapses++;
+  if(ok){
+    if(w.box>=6){w.box=6;w.m=true;w.due=dayAdd(MASTER_DAYS)}
+    else{w.box++;w.due=dayAdd(BOXES[w.box-1].days)}
+  }else{w.box=1;w.m=false;w.due=dayAdd(0)}
+  S.saved[k]=w;
+  if(ok){RV.ok++;S.xp+=2}else{RV.no++}
+  S.lastStudy=today();
+  logInc('r');
+  RV.i++;RV.flip=false;
+  save();
+  if(RV.i>=RV.queue.length)RV.end=true;
+  window.scrollTo(0,0);render();
+}
+function viewSession(){
+  if(RV.end){
+    const tot=RV.ok+RV.no,acc=tot?Math.round(RV.ok*100/tot):0;
+    const rest=dueList().length;
+    return `<div class="wrap">
+    <h2 style="font-size:20px;margin:18px 0 6px">خلصت الجلسة</h2>
+    <div class="card center">
+      <div style="color:var(--gold);display:grid;place-items:center;margin-bottom:4px">${ic('check',34)}</div>
+      <b style="font-size:18px">${RV.ok} صح · ${RV.no} غلط</b>
+      <p class="small" style="margin-top:4px">دقة ${acc}% في ${tot} كلمة</p>
+      <div class="bar" style="margin-top:12px"><i style="width:${acc}%"></i></div>
+    </div>
+    <div class="card tight">
+      <div class="rowline"><b>مستحقة النهارده</b><span>${rest} كلمة</span></div>
+      <div class="rowline"><b>كلمات متقنة</b><span>${masteredCount()}</span></div>
+      <div class="rowline"><b>نقاط XP</b><span>${S.xp}</span></div>
+    </div>
+    ${rest?`<button class="btn gold" style="margin-top:12px" onclick="startReview('due')">كمّل الباقي · ${rest} كلمة</button>`:''}
+    <button class="btn ghost" style="margin-top:10px" onclick="endReview()">رجوع للمراجعة</button>
+    </div>`;
+  }
+  const k=RV.queue[RV.i];
+  const w=normW(S.saved[k]||{});
+  const box=BOXES[w.box-1];
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':'مراجعة النهارده'}</b>
+    <span class="pill">${RV.i+1} من ${RV.queue.length}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(RV.i,RV.queue.length)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <div class="small center">${boxDots(w)} صندوق ${w.box} · ${box.t}</div>
+    <div class="big center" style="margin:16px 0 6px;direction:ltr">${esc(k)}</div>
+    <div class="center" style="min-height:46px;padding:4px 0">
+      ${RV.flip
+        ?`<div style="font-size:19px;font-weight:700">${esc(w.ar)}</div>${w.note?`<div class="small" style="margin-top:4px">${fmt(w.note)}</div>`:''}`
+        :`<div class="small">${box.hint} · فكر الأول بعدين اعرض الإجابة</div>`}
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn ghost" onclick="rvSpeak()">${ic('speaker',16)} اسمع</button>
+      ${RV.flip?'':`<button class="btn gold" onclick="rvFlip()">${ic('eye',16)} اعرض المعنى</button>`}
+    </div>
+    ${RV.flip
+      ?`<div class="actions" style="margin-top:8px">
+        <button class="btn ghost" onclick="rvGrade(false)">مش فاكرها</button>
+        <button class="btn" onclick="rvGrade(true)">عرفتها ✓</button></div>`
+      :''}
+  </div>
+  <button class="btn ghost" style="margin-top:10px" onclick="endReview()">إنهاء الجلسة</button>
+  </div>`;
+}
+function viewReview(){
+  if(RV.mode)return viewSession();
+  const due=dueList(), keys=Object.keys(S.saved), m=masteredCount();
+  const dist=BOXES.map(b=>({n:b.n,t:b.t,hint:b.hint,
+    c:keys.filter(k=>{const w=normW(S.saved[k]);return !w.m&&w.box===b.n}).length}));
+  const maxc=Math.max(1,...dist.map(d=>d.c));
+  return `<div class="wrap">
+  <h2 style="font-size:20px;margin:18px 0 4px">المراجعة المتباعدة</h2>
+  <p class="small">6 صناديق. كل مرة تعرف الكلمة، تطلع صندوق وتيجي بعد مدة أطول. تغلط، ترجع للصندوق الأول وتيجي تاني النهارده.</p>
+  <div class="stats" style="margin-top:12px">
+    <div class="statbox"><b>${due.length}</b><span>مستحقة النهارده</span></div>
+    <div class="statbox"><b>${keys.length}</b><span>كلمة محفوظة</span></div>
+    <div class="statbox"><b>${m}</b><span>كلمة متقنة</span></div>
+  </div>
+  ${due.length
+    ?`<button class="btn gold" style="margin-top:12px" onclick="startReview('due')">${ic('refresh',18)} ابدأ مراجعة النهارده · ${due.length} كلمة</button>`
+    :`<div class="flash">${keys.length?'مفيش كلمات مستحقة النهارده. أقرب موعد بكره — أو ابدأ تدريب حر دلوقتي.':'لسه ماحفظتش كلمات. دوس ★ على أي كلمة في أي درس وهيخش نظام المراجعة.'}</div>`}
+  ${keys.length?`<button class="btn ghost" style="margin-top:10px" onclick="startReview('all')">${ic('refresh',16)} راجع كل الكلمات (${keys.length})</button>`:''}
+
+  <div class="sectitle"><h2>الصناديق الستة</h2><span class="pill">دقة عامة ${reviewAcc()}%</span></div>
+  <div class="card tight">
+    ${dist.map(d=>`<div style="display:flex;align-items:center;gap:9px;padding:7px 0">
+      <span class="pill" style="min-width:26px;justify-content:center">${d.n}</span>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:12.5px">${d.t}</b><span class="small">${d.c} كلمة</span></div>
+        <div class="bar" style="margin-top:5px"><i style="width:${pct(d.c,maxc)}%"></i></div>
+      </div></div>`).join('')}
+    <div class="rowline" style="margin-top:4px"><b>متقنة بعد الصندوق 6</b><span>${m} كلمة · كل ${MASTER_DAYS} يوم</span></div>
+  </div>
+
+  ${keys.length?`<div class="sectitle"><h2>قاموسي (${keys.length})</h2><a onclick="go('dict')">بحث ›</a></div>
+    ${keys.map((k,i)=>{const w=normW(S.saved[k]);return `<div class="vocab">
+      <button class="speak" onclick="speak('${esc(k)}')">${ic('speaker',16)}</button>
+      <div class="w"><b>${esc(k)}</b><span>${esc(w.ar)}</span><em>${boxDots(w)} ${w.m?'متقنة':dueText(w)} · صح ${w.ok}/${w.seen}</em></div>
+      <button class="star on" onclick="rvDel(${i})">★</button></div>`}).join('')}`:''}
+  </div>`;
+}
+
+/* ---------- grammar ---------- */
+const CORE=[
+ {t:"الحالات الأربع (Kasus)",b:"الألماني بيغيّر شكل الأسماء والأدوات حسب وظيفتها: الفاعل Nominativ، المفعول المباشر Akkusativ، المفعول غير المباشر Dativ، والملكية Genitiv.",
+  table:{h:["الحالة","السؤال","مثال"],r:[["Nominativ","wer؟ (مين)","Der Mann kommt."],["Akkusativ","wen؟ (مين، مفعول)","Ich sehe den Mann."],["Dativ","wem؟ (لمين)","Ich helfe dem Mann."],["Genitiv","wessen؟ (بتاع مين)","Das Auto des Mannes."]]}},
+ {t:"أدوات التعريف والتنكير",b:"der/die/das للمعرفة، وein/eine للنكرة. في الجمع مفيش أداة نكرة، وبنستخدم keine للنفي.",
+  table:{h:["","مذكر","مؤنث","محايد","جمع"],r:[["Nominativ","der / ein","die / eine","das / ein","die / —"],["Akkusativ","den / einen","die / eine","das / ein","die / —"],["Dativ","dem / einem","der / einer","dem / einem","den / —"]]}},
+ {t:"الضمائر الشخصية",b:"في Dativ وAkkusativ الضمائر بتتغير، ومهم تحفظها لأنها بتيجي كتير.",
+  table:{h:["Nominativ","Akkusativ","Dativ"],r:[["ich","mich","mir"],["du","dich","dir"],["er / sie / es","ihn / sie / es","ihm / ihr / ihm"],["wir","uns","uns"],["ihr","euch","euch"],["sie / Sie","sie / Sie","ihnen / Ihnen"]]}},
+ {t:"ترتيب الجملة",b:"القاعدة الذهبية: الفعل في المكان التاني في الجملة الخبرية. لو بدأت بظرف زمان أو مكان، الفاعل بييجي بعده والفعل يفضل تاني. وفي السؤال بنعم/لا الفعل بييجي الأول.",
+  table:{h:["النوع","المثال"],r:[["خبرية","Ich fahre heute nach Berlin."],["بدأت بزمن","Heute fahre ich nach Berlin."],["سؤال نعم/لا","Fährst du heute nach Berlin?"],["سؤال بأداة","Wann fährst du nach Berlin?"],["ثانوية","…, weil ich heute nach Berlin fahre."]]}},
+ {t:"حروف الجر",b:"كل حرف جر ليه حالة ثابتة، ومجموعة الـ Wechsel بتاخد Dativ للمكان وAkkusativ للحركة.",
+  table:{h:["النوع","الحروف"],r:[["Akkusativ","durch, für, gegen, ohne, um"],["Dativ","aus, bei, mit, nach, seit, von, zu"],["Genitiv","wegen, trotz, während, statt"],["Wechsel","in, an, auf, über, unter, vor, hinter, neben, zwischen"]]}},
+ {t:"الأزمنة",b:"في الكلام بنستخدم Perfekt للماضي، وPräteritum في الكتابة (ما عدا war/hatte اللي بنقولهم في الكلام كتير). والمستقبل بـ werden + المصدر.",
+  table:{h:["الزمن","الصيغة","مثال"],r:[["Präsens","الفعل","Ich arbeite."],["Perfekt","haben/sein + P II","Ich habe gearbeitet."],["Präteritum","صيغة الماضي","Ich arbeitete."],["Futur I","werden + Inf.","Ich werde arbeiten."]]}}
+];
+function viewGrammar(){
+  const items=[...CORE,...LESSONS.map(l=>({t:`${l.level} · ${l.grammar.t}`,b:l.grammar.b,table:l.grammar.table,id:l.id}))];
+  return `<div class="wrap">
+  <h2 style="font-size:20px;margin:18px 0 4px">القواعد</h2>
+  <p class="small">${items.length} موضوع — الأساسيات الأول، وبعدها قواعد كل درس.</p>
+  ${items.map((g,i)=>`<div class="card gram">
+    <b class="gt">${esc(g.t)}</b><p>${fmt(g.b)}</p>
+    ${g.table?`<table><tr>${g.table.h.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>
+      ${g.table.r.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`:''}
+  </div>`).join('')}
+  </div>`;
+}
+
+/* ---------- verbs ---------- */
+function verbList(q){
+  const P=['ich','du','er/sie/es','wir','ihr','sie/Sie'];
+  const list=DATA.verbs.filter(v=>!q||v.inf.includes(q)||v.ar.includes(q));
+  return list.map(v=>`<div class="card tight">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="speak" onclick="speak('${esc(v.inf)}')">${ic('speaker',16)}</button>
+      <div style="flex:1"><b style="direction:ltr;display:block;text-align:start">${esc(v.inf)}</b><span class="small">${esc(v.ar)}</span></div>
+      <span class="pill">${esc(v.perf)}</span>
+    </div>
+    <table style="margin-top:8px"><tr><th>الضمير</th><th>المضارع</th><th>الماضي</th></tr>
+      ${P.map((p,i)=>`<tr><td style="direction:rtl">${p}</td><td>${esc(v.praes[i])}</td><td>${esc(v.praet[i])}</td></tr>`).join('')}
+    </table></div>`).join('')||'<div class="empty">مفيش فعل بالاسم ده</div>';
+}
+function viewVerbs(q=''){
+  return `<div class="wrap">
+  <h2 style="font-size:20px;margin:18px 0 8px">مصرّف الأفعال</h2>
+  <input class="inp" style="direction:rtl;text-align:start" placeholder="دوّر على فعل بالعربي أو الألماني…" value="${esc(q)}" oninput="renderVerbs(this.value)">
+  <div id="vlist">${verbList(q)}</div>
+  </div>`;
+}
+function renderVerbs(q){const el=$('#vlist');if(el)el.innerHTML=verbList(q)}
+
+
+/* ---------- dictionary (v1.2) ---------- */
+let dq='',dl='all';
+function norm(s){return String(s).toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[ًٌٍَُِّْ]/g,'')}
+function dictRows(){
+  const q=dq.trim();
+  const nq=norm(q);
+  let list=allVocab();
+  if(dl!=='all')list=list.filter(w=>w.level===dl);
+  if(q)list=list.filter(w=>norm(w.de).includes(nq)||w.ar.includes(q)||norm(w.note||'').includes(nq));
+  if(!list.length)return `<div class="empty">مفيش كلمة بالبحث ده. جرّب كلمة تانية أو غيّر المستوى.</div>`;
+  return `<div class="small" style="margin:8px 0">${list.length} كلمة</div>`+list.map(w=>`<div class="vocab">
+    <button class="speak" onclick="speak('${esc(w.de)}')">${ic('speaker',16)}</button>
+    <div class="w"><b>${esc(w.de)}</b><span>${esc(w.ar)}</span>${w.note?`<em>${esc(w.note)}</em>`:''}</div>
+    <span class="pill" style="margin-inline-end:6px">${w.level}</span>
+    <button class="star ${S.saved[w.de]?'on':''}" onclick="toggleSave('${esc(w.de)}','${esc(w.ar)}','${esc(w.note||'')}')">★</button>
+  </div>`).join('');
+}
+function viewDict(){
+  const levels=['all',...LIDS];
+  return `<div class="wrap">
+  <h2 style="font-size:20px;margin:18px 0 4px">القاموس</h2>
+  <p class="small">${allVocab().length} كلمة من كل الدروس — ابحث بالعربي أو الألماني، اسمع النطق، واحفظ اللي تحبه.</p>
+  <input class="inp" id="dq" style="direction:rtl;text-align:start;margin-top:10px" placeholder="اكتب كلمة… (مثال: Haus أو بيت)" value="${esc(dq)}" oninput="dq=this.value;renderDictList()">
+  <div class="chips" style="margin-top:10px">${levels.map(l=>`<button class="chip ${dl===l?'sel':''}" onclick="dl='${l}';renderDictList();$$('.chips .chip').forEach(b=>b.classList.remove('sel'));this.classList.add('sel')">${l==='all'?'الكل':l}</button>`).join('')}</div>
+  <div id="dlist">${dictRows()}</div>
+  </div>`;
+}
+function renderDictList(){const el=$('#dlist');if(el)el.innerHTML=dictRows()}
+
+/* ---------- placement ---------- */
+let PT={i:0,score:{},res:null};
+function viewPlacement(){
+  if(PT.res)return `<div class="wrap center" style="padding-top:30px">
+    <div style="color:var(--red);display:flex;justify-content:center">${ic('target',52)}</div>
+    <h2>مستواك المقترح: ${PT.res.lvl}</h2>
+    <p class="small">${esc(PT.res.msg)}</p>
+    <div class="stats"><div class="statbox"><b>${PT.res.correct}</b><span>صح</span></div>
+      <div class="statbox"><b>${DATA.placement.length}</b><span>سؤال</span></div>
+      <div class="statbox"><b>${PT.res.lvl}</b><span>المستوى</span></div></div>
+    <button class="btn" style="margin-top:14px" onclick="go('level','${PT.res.lvl}')">ابدأ من ${PT.res.lvl}</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="PT={i:0,score:{},res:null};render()">أعد الاختبار</button>
+  </div>`;
+  const q=DATA.placement[PT.i];
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('home')">›</button>
+    <div><h2 class="ltitle" style="font-size:18px">اختبار تحديد المستوى</h2>
+    <p class="lsub">سؤال ${PT.i+1} من ${DATA.placement.length}</p></div></div>
+  <div class="steps">${DATA.placement.map((_,i)=>`<i class="${i<=PT.i?'on':''}"></i>`).join('')}</div>
+  <div class="ex"><div class="q" style="direction:ltr;text-align:start;font-size:16px">${esc(q.q)}</div>
+    <div class="opts">${q.o.map((o,j)=>`<button class="opt" onclick="ptAnswer(${j},${q.a})">${esc(o)}</button>`).join('')}</div>
+  </div></div>`;
+}
+function ptAnswer(j,a){
+  const q=DATA.placement[PT.i];
+  if(j===a)PT.score[q.lvl]=(PT.score[q.lvl]||0)+1;
+  PT.i++;
+  if(PT.i>=DATA.placement.length){
+    const levels=['A1','A2','B1','B2','C1','C2'];
+    let lvl='A1';
+    levels.forEach(l=>{if((PT.score[l]||0)>=2)lvl=l});
+    const correct=Object.values(PT.score).reduce((a,b)=>a+b,0);
+    PT.res={lvl,correct,msg:`جاوبت ${correct} صح. ابدأ من ${lvl} وراجع اللي قبله بسرعة — الاختبار تقديري، مش امتحان رسمي.`};
+  }
+  render();
+}
+
+/* ---------- exams / more / about ---------- */
+function viewExams(){
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+  <h2 class="ltitle" style="font-size:19px">الامتحانات الرسمية</h2></div>
+  <p class="small">كل امتحان بيقيس مستوى معين. ده دليل مختصر، والأسعار والمواعيد بتتغير — راجع الموقع الرسمي.</p>
+  ${DATA.exams.map(e=>`<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b style="font-size:14.5px">${esc(e.n)}</b><span class="pill gold">${esc(e.lvl)}</span></div>
+    <p style="margin-top:6px">${fmt(e.d)}</p>
+    <div class="small" style="margin-top:6px">${esc(e.parts)} · ${esc(e.note)}</div>
+  </div>`).join('')}
+  </div>`;
+}
+function viewTracks(){
+  const ts=(DATA.tracks||[]).filter(t=>!route.id||t.id===route.id);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:18px">مسارات متخصصة</h2>
+    <p class="lsub">دروس مواقف حقيقية في الشغل</p></div></div>
+  ${ts.map(t=>`<div class="card tight" style="margin-top:12px">
+    <b style="font-size:15px">${esc(t.name)}</b>
+    <p class="small" style="margin-top:4px">${esc(t.desc)}</p>
+    <div class="rowline" style="margin-top:8px"><b>عدد الدروس</b><span>${t.lessons.length}</span></div>
+  </div>
+  ${t.lessons.map((x,i)=>{const ok=S.done[x.id];return `<button class="lesson ${ok?'ok':''}" onclick="go('lesson','${x.id}')">
+    <div class="num">${ok?'✓':i+1}</div>
+    <div class="t"><b>${esc(x.de)}</b><span>${esc(x.ar)}</span></div>
+    <div class="go">›</div></button>`}).join('')}`).join('')}
+  </div>`;
+}
+function viewMore(){
+  const rows=[[ic('search',20),'القاموس','ابحث في كل المفردات','dict'],
+    [ic('book',20),'مسارات متخصصة','ألماني الشغل — 10 دروس مواقف','tracks'],
+    [ic('cap',20),'الامتحانات الرسمية','Goethe, telc, TestDaF','exams'],
+    [ic('abc',20),'مصرّف الأفعال',DATA.verbs.length+' فعل بأهم الأزمنة','verbs'],
+    [ic('speaker',20),'الأصوات والحروف','A0 — أصوات صعبة على العرب','sounds'],
+    [ic('bell',20),'تذكير يومي','ميعاد ثابت ماتكسرش السلسلة','reminder'],
+    [ic('pen',20),'تمارين كتابة','اكتب الجملة بالألماني وصحّح','writelist'],
+    [ic('zap',20),'لعبة المفردات','تحدي سريع بين كلماتك','game'],
+    [ic('star',20),'الإنجازات','شارات بتتفتح مع كل خطوة','achv'],
+    [ic('target',20),'هدف يومي','تحدد دقايق وتتابع نفسك','goal'],
+    [ic('abc',20),'تدريب الأرقام','أرقام وأسعار بالسماع','nums'],
+    [ic('download',20),'نسخة احتياطية','صدّر تقدّمك واسترجعه','backup'],
+    [ic('speaker',20),'عبارات جاهزة','جمل للكلام والكتابة والامتحان','phrases'],
+    [ic('abc',20),'الأفعال الشاذة','أهم تلات صيغ لكل فعل','irregular'],
+    [ic('map',20),'خطة ٣٠ يوم','من A1 لـ B1 — درس كل يوم','plan'],
+    [ic('sun',20),'المظهر','داكن · فاتح · تلقائي','theme'],
+    [ic('search',20),'ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة','tap'],
+    [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
+    [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
+    [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
+    [ic('info',20),'عن التطبيق','الإصدار والمطوّر','about']];
+  return `<div class="wrap">
+  <h2 style="font-size:20px;margin:18px 0 8px">أكتر</h2>
+  ${rows.map(([e,t,s,v])=>`<button class="lesson" onclick="go('${v}')">
+    <div class="num" style="font-size:16px">${e}</div>
+    <div class="t"><b>${t}</b><span>${s}</span></div><div class="go">›</div></button>`).join('')}
+  <div class="card tight" style="margin-top:16px">
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <div style="color:var(--gold)">${ic('download',22)}</div>
+      <div style="flex:1;min-width:0"><b style="font-size:14px">ثبّت Weg على شاشتك</b>
+        <p style="margin-top:4px">${INSTALL_EVT?'دوس تحت: التطبيق يتحط جنب تطبيقاتك ويفتح من غير نت.':'من قائمة المتصفح ⋮ اختار «إضافة للشاشة الرئيسية» — وبعدها يفتح من غير نت.'}</p></div>
+    </div>
+    <button class="btn gold" style="margin-top:10px" onclick="installApp()">${ic('download',16)} ثبّت التطبيق</button>
+  </div>
+  <div class="card tight" style="margin-top:12px">
+    <div class="rowline"><b>الحالة</b><span>${totalDone()}/${LESSONS.length} درس · ${S.xp} XP</span></div>
+    <div class="rowline"><b>الإصدار</b><span>${DATA.version}</span></div>
+    <div class="rowline"><b>المستويات</b><span>A1 → C2</span></div>
+  </div>
+  <button class="btn ghost" style="margin-top:14px" onclick="if(confirm('هتمسح كل التقدّم والكلمات المحفوظة. متأكد؟')){localStorage.removeItem('weg_state_v1');location.reload()}">مسح التقدّم</button>
+  </div>`;
+}
+function viewSounds(){
+  const a=DATA.alphabet;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+  <h2 class="ltitle" style="font-size:19px">الأصوات والحروف</h2></div>
+  <div class="card"><p>${fmt(a.b)}</p></div>
+  ${a.items.map(x=>`<div class="vocab">
+    <button class="speak" onclick="speak('${esc(x.ex.split(',')[0].trim())}')">${ic('speaker',16)}</button>
+    <div class="w"><b>${esc(x.s)}</b><span>${esc(x.ex)}</span><em>${esc(x.ar)}</em></div></div>`).join('')}
+  </div>`;
+}
+function viewTips(){
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+  <h2 class="ltitle" style="font-size:19px">نصائح الدراسة</h2></div>
+  ${DATA.tips.map((t,i)=>`<div class="card tight"><div style="display:flex;gap:10px">
+    <b class="gold">${i+1}</b><p style="color:var(--ink)">${fmt(t)}</p></div></div>`).join('')}
+  </div>`;
+}
+function viewRoadmap(){
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+  <h2 class="ltitle" style="font-size:19px">خريطة التحديثات</h2></div>
+  <p class="small">كل نسخة بتنزل بميزة حقيقية متجرّبة، مش بس رقم جديد.</p>
+  ${DATA.roadmap.map((r,i)=>`<div class="lesson ${r[3]?'ok':''}">
+    <div class="num">${r[0]}</div>
+    <div class="t"><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div>
+    <div class="go">${r[3]?'✓':''}</div></div>`).join('')}
+  </div>`;
+}
+function viewAbout(){
+  return `<div class="wrap">
+  <div class="center" style="padding:24px 0 8px">
+    <div class="logo" style="width:64px;height:64px;font-size:30px;margin:0 auto;border-radius:18px">W</div>
+    <h2 style="margin:12px 0 2px">Weg · فيج</h2>
+    <p class="small">طريقك للألماني — من الصفر لـ C2</p>
+    <span class="pill">نسخة ${DATA.version}</span>
+  </div>
+  <div class="card" style="text-align:center;border:1px solid #c9a86a33">
+    <div class="mm-lg"><svg viewBox="0 0 64 64" class="mm" aria-hidden="true"><rect x="1.6" y="1.6" width="60.8" height="60.8" rx="16" fill="#15161b" stroke="#c9a86a" stroke-width="2.6"/><path d="M13 45V21l9 13 9-13v24" fill="none" stroke="#f0d9a8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 45V21l9 13 9-13v24" fill="none" stroke="#f0d9a8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <b style="display:block;font-size:13.5px;letter-spacing:1.8px;color:#e8cf9a;margin-top:10px">ENG/ MOHAMED MAGED</b>
+    <p class="small" style="margin:6px 0 0">محمد ماجد · مالك ومصمم Weg</p>
+  </div>
+  <div class="card">
+    <div class="rowline"><b>المحتوى</b><span>${LESSONS.length} درس · ${allVocab().length} كلمة · ${LESSONS.length} قاعدة</span></div>
+    <div class="rowline"><b>المستويات</b><span>A1 · A2 · B1 · B2 · C1 · C2</span></div>
+    <div class="rowline"><b>الصوت</b><span>نطق ألماني من المتصفح</span></div>
+    <div class="rowline"><b>البيانات</b><span>محفوظة على جهازك فقط</span></div>
+    <div class="rowline"><b>بدون نت</b><span>شغال أوفلاين بعد أول فتحة</span></div>
+  </div>
+  <div class="card"><b style="font-size:14px">ملاحظة صريحة</b>
+    <p style="margin-top:6px">المحتوى مكتوب ومُراجع لغوياً، لكنه مش معتمد من معهد Goethe. التقديرات ومقارنة المستويات تقريبية. الامتحانات الرسمية ليها مواقعها — راجعها قبل الحجز.</p>
+  </div>
+  <p class="small center" style="margin:18px 0">صُنع لـ محمد ماجد · ${new Date().getFullYear()}</p>
+  </div>`;
+}
+
+/* ---------- lesson quiz (v1.4) ---------- */
+function qzHash(s){let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%99991;return h}
+function qzRand(seed){let x=(seed*9301+49297)%233280||1;return function(){x=(x*9301+49297)%233280;return x/233280}}
+function qzShuffle(a,R){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function qzBuild(id){
+  const l=lesson(id);if(!l)return [];
+  const R=qzRand(qzHash(id));
+  const all=allVocab();
+  const sameLevel=all.filter(x=>x.level===l.level);
+  const pool=sameLevel.length>=12?sameLevel:all;
+  const vocab=qzShuffle(l.vocab.slice(),R);
+  const distract=(val,field)=>{
+    const opts=[val];let g=0;
+    while(opts.length<3&&g++<300){
+      const o=pool[Math.floor(R()*pool.length)];
+      if(o[field]!==val&&opts.indexOf(o[field])<0)opts.push(o[field]);
+    }
+    return qzShuffle(opts,R);
+  };
+  const qs=[];
+  for(let i=0;i<3&&i<vocab.length;i++){
+    const v=vocab[i];
+    const opts=distract(v[1],'ar');
+    qs.push({tag:'معنى الكلمة',q:'إيه معنى الكلمة دي؟',word:v[0],ltr:true,opts:opts,ans:opts.indexOf(v[1])});
+  }
+  const rv=vocab[3]||vocab[vocab.length-1];
+  if(rv){
+    const opts=distract(rv[0],'de');
+    qs.push({tag:'من عربي لألماني',q:'إيه الكلمة الألمانية اللي معناها كده؟',word:rv[1],ltr:false,opts:opts,ans:opts.indexOf(rv[0])});
+  }
+  const mcq=(l.ex||[]).find(e=>e.k==='mcq');
+  if(mcq){qs.push({tag:'من الدرس',q:mcq.q,word:'',ltr:true,opts:mcq.o.slice(),ans:mcq.a})}
+  else{
+    const w=vocab[5]||vocab[vocab.length-1];
+    const opts=distract(w[0],'de');
+    qs.push({tag:'من عربي لألماني',q:'إيه الكلمة الألمانية اللي معناها كده؟',word:w[1],ltr:false,opts:opts,ans:opts.indexOf(w[0])});
+  }
+  return qs;
+}
+let QZ={id:null,qs:[],i:0,ans:null,score:0,done:false};
+function qzStart(id){
+  if(!S.qz)S.qz={};
+  QZ={id:id,qs:qzBuild(id),i:0,ans:null,score:0,done:false};
+  if(route.v!=='quiz'||route.id!==id){go('quiz',id);return}
+  window.scrollTo(0,0);render();
+}
+function qzPick(j){
+  if(QZ.ans!==null)return;
+  QZ.ans=j;
+  if(j===QZ.qs[QZ.i].ans)QZ.score++;
+  render();
+}
+function qzNext(){
+  if(QZ.i+1>=QZ.qs.length){
+    QZ.done=true;
+    if(!S.qz)S.qz={};
+    S.qz[QZ.id]=Math.max(S.qz[QZ.id]||0,QZ.score);
+    S.xp+=QZ.score*3;
+    S.lastStudy=today();
+    logInc('q',QZ.qs.length);
+    save();window.scrollTo(0,0);render();return;
+  }
+  QZ.i++;QZ.ans=null;window.scrollTo(0,0);render();
+}
+function qzBest(id){return S.qz&&S.qz[id]!==undefined?S.qz[id]:null}
+function viewQuiz(id){
+  if(QZ.id!==id)QZ={id:id,qs:qzBuild(id),i:0,ans:null,score:0,done:false};
+  const l=lesson(id);
+  if(!l||!QZ.qs.length)return `<div class="wrap"><p class="empty">الاختبار مش متاح للدرس ده</p></div>`;
+  const n=QZ.qs.length;
+  if(QZ.done){
+    const sc=QZ.score,p=pct(sc,n);
+    const msg=sc===n?'ممتاز، الدرس ده تمام':sc>=n-1?'كويس جدًا، غلطة واحدة':sc>=Math.ceil(n/2)?'محتاج مراجعة سريعة للدرس':'راجع الدرس تاني قبل ما تكمّل';
+    const best=qzBest(id);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${sc>=n-1?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(sc>=n-1?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${sc} من ${n}</h2>
+      <p class="small">${msg}</p>
+    </div>
+    <div class="card">
+      <div class="rowline"><b>النتيجة</b><span>${p}%</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best} من ${n}</span></div>
+      <div class="rowline"><b>نقاط المكسب</b><span><bdi>+${sc*3} XP</bdi></span></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="qzStart('${id}')">${ic('refresh',16)} أعد الاختبار</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="go('lesson','${id}')">رجوع للدرس</button>
+    </div>`;
+  }
+  const q=QZ.qs[QZ.i];
+  const answered=QZ.ans!==null;
+  const right=answered&&QZ.ans===q.ans;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${lvlLabel(l.level)} · درس ${l.n}</p><b style="font-size:15px">اختبر نفسك</b></div>
+    <span class="pill">${QZ.i+1} من ${n}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(QZ.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <span class="pill gold">${q.tag}</span>
+    <p style="font-size:15px;margin:8px 0 0;color:var(--ink)">${esc(q.q)}</p>
+    ${q.word?`<div class="center" style="margin:14px 0 2px"><span style="font-size:${q.ltr?26:22}px;font-weight:800;direction:${q.ltr?'ltr':'rtl'}">${esc(q.word)}</span></div>`:''}
+    <div style="margin-top:12px">
+      ${q.opts.map((o,j)=>{
+        let cls='qopt';
+        if(answered){if(j===q.ans)cls+=' good';else if(j===QZ.ans)cls+=' bad'}
+        return `<button class="${cls}" onclick="qzPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`;
+      }).join('')}
+    </div>
+    ${answered?`<div class="actions" style="margin-top:12px">
+      <button class="btn" onclick="qzNext()">${QZ.i+1>=n?'شوف النتيجة':'السؤال اللي بعده'}</button></div>`:''}
+  </div>
+  <p class="small center" style="margin-top:10px">${answered?(right?'✓ إجابة صح':'✗ الإجابة الصح: '+esc(q.opts[q.ans])):'اختار إجابة واحدة'}</p>
+  </div>`;
+}
+
+/* ---------- writing practice (v4.2) ---------- */
+let WR={id:null,items:[],i:0,val:'',checked:false,ok:false,score:0,done:false};
+function wrNorm(s){
+  return String(s).toLowerCase()
+    .replace(/[.,!?;:„“”"'’\-–—()]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+function wrBuild(id){
+  const l=lesson(id);if(!l)return [];
+  const pool=[];
+  (l.dialog&&l.dialog.lines?l.dialog.lines:[]).forEach(function(x){if(x[1]&&x[2])pool.push({de:x[1],ar:x[2]})});
+  (l.grammar&&l.grammar.table?l.grammar.table.r:[]).forEach(function(r){if(r.length>=2&&r[0]&&r[1])pool.push({de:r[0],ar:r[1]})});
+  const seen={},out=[];
+  pool.forEach(function(p){
+    const k=wrNorm(p.de);
+    if(!seen[k]&&p.de.length<=72&&p.de.split(' ').length>=3){seen[k]=1;out.push(p)}
+  });
+  return out.slice(0,5);
+}
+function wrBest(id){return S.wr&&S.wr[id]!==undefined?S.wr[id]:null}
+function wrStart(id){
+  const items=wrBuild(id);
+  if(!items.length){toast('الدرس ده مفيهوش جمل كفاية للتمرين');return}
+  WR={id:id,items:items,i:0,val:'',checked:false,ok:false,score:0,done:false};
+  if(route.v!=='write'||route.id!==id){go('write',id);return}
+  window.scrollTo(0,0);render();
+}
+function wrInput(v){WR.val=v}
+function wrCheck(){
+  const it=WR.items[WR.i];
+  if(!WR.val.trim()){toast('اكتب الجملة الأول');return}
+  WR.checked=true;WR.ok=wrNorm(WR.val)===wrNorm(it.de);
+  if(WR.ok){WR.score++;S.xp+=3}
+  save();render();
+}
+function wrShow(){WR.checked=true;WR.ok=false;render()}
+function wrRetry(){WR.checked=false;WR.ok=false;render()}
+function wrNext(){
+  if(WR.i+1>=WR.items.length){
+    WR.done=true;
+    const n=WR.items.length;
+    if(!S.wr)S.wr={};
+    if(S.wr[WR.id]===undefined||WR.score>S.wr[WR.id])S.wr[WR.id]=WR.score;
+    save();render();return;
+  }
+  WR.i++;WR.val='';WR.checked=false;WR.ok=false;window.scrollTo(0,0);render();
+}
+function viewWrite(id){
+  if(!WR.id||WR.id!==id)WR={id:id,items:wrBuild(id),i:0,val:'',checked:false,ok:false,score:0,done:false};
+  const l=lesson(id);
+  if(!l||!WR.items.length)return `<div class="wrap"><p class="empty">تمرين الكتابة مش متاح للدرس ده</p>
+    <button class="btn ghost" style="margin-top:10px" onclick="go('more')">رجوع</button></div>`;
+  const n=WR.items.length;
+  if(WR.done){
+    const sc=WR.score,p=pct(sc,n);
+    const msg=sc===n?'كلهم صح، كتابتك مظبوطة':sc>=n-1?'كويس جدًا، غلطة واحدة':sc>=Math.ceil(n/2)?'محتاج مراجعة سريعة':'راجع الدرس تاني وارجع اكتب';
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${sc>=n-1?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(sc>=n-1?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${sc} من ${n}</h2>
+      <p class="small">${msg}</p>
+    </div>
+    <div class="card">
+      <div class="rowline"><b>النتيجة</b><span>${p}%</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${wrBest(id)} من ${n}</span></div>
+      <div class="rowline"><b>نقاط المكسب</b><span>+${sc*3} XP</span></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="wrStart('${id}')">${ic('refresh',16)} أعد التمرين</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="go('lesson','${id}')">رجوع للدرس</button>
+    </div>`;
+  }
+  const it=WR.items[WR.i];
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${lvlLabel(l.level)} · درس ${l.n}</p><b style="font-size:15px">تمرين كتابة</b></div>
+    <span class="pill">${WR.i+1} من ${n}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(WR.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <span class="pill gold">اكتب بالألماني</span>
+    <p style="font-size:16px;margin:10px 0 0;color:var(--ink);line-height:1.9">${fmt(it.ar)}</p>
+    <input id="wrin" class="qin" type="text" dir="ltr" autocomplete="off" spellcheck="false"
+      value="${esc(WR.val)}" oninput="wrInput(this.value)" onkeydown="if(event.key==='Enter')wrCheck()"
+      placeholder="Schreib den Satz auf Deutsch ..." style="margin-top:14px">
+    ${WR.checked?`<div class="card" style="margin-top:12px;background:${WR.ok?'#12351f':'#3a1a1a'};border:1px solid ${WR.ok?'#2c7a4b':'#7a2c2c'}">
+      <b style="font-size:13px;color:${WR.ok?'var(--ok)':'#ff9c9c'}">${WR.ok?'✓ صح كده':'✗ الإجابة الصح'}</b>
+      <p style="margin:8px 0 0;direction:ltr;font-weight:700;color:var(--ink)">${esc(it.de)}</p>
+      ${WR.ok?'':`<div class="rowline" style="margin-top:10px"><b>إجابتك</b><span style="direction:ltr;display:inline-block;color:#ffb3b3">${esc(WR.val)}</span></div>`}
+    </div>`:''}
+    <div class="actions" style="margin-top:14px">
+      ${WR.checked
+        ? `<button class="btn" onclick="wrNext()">${WR.i+1>=n?'شوف النتيجة':'الجملة اللي بعدها'}</button>
+           ${WR.ok?'':`<button class="btn ghost" onclick="wrRetry()">جرّب تاني</button>`}`
+        : `<button class="btn" onclick="wrCheck()">${ic('check',16)} صحّح</button>
+           <button class="btn ghost" onclick="wrShow()">شوف الحل</button>`}
+    </div>
+  </div>
+  <p class="small center" style="margin-top:10px">${WR.checked?(WR.ok?'<bdi>+3 XP</bdi>':'شوف الإجابة الصح وحاول تاني'):'اكتب الجملة كاملة بالألماني'}</p>
+  </div>`;
+}
+function viewWriteList(){
+  const tracks=(DATA.tracks||[]);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:18px">تمارين كتابة</h2>
+    <p class="lsub">اكتب الجملة بالألماني والتطبيق يصحّح</p></div></div>
+  ${tracks.map(function(t){
+    const ok=t.lessons.filter(function(x){return wrBest(x.id)!==null}).length;
+    return `<div class="card tight" style="margin-top:12px">
+      <b style="font-size:14px">${esc(t.name)}</b>
+      <p class="small" style="margin-top:4px">${ok} من ${t.lessons.length} درس اتكتبوا</p>
+      <div class="rowline" style="margin-top:8px"><b>ابدأ</b><span>${t.lessons[0]?`<button class="btn ghost" style="padding:6px 12px;font-size:12px" onclick="wrStart('${t.lessons[0].id}')">أول درس</button>`:''}</span></div>
+    </div>`;
+  }).join('')}
+  <div class="card tight" style="margin-top:12px"><b style="font-size:14px">المستويات الأساسية</b>
+    <p class="small" style="margin-top:4px">A1 → C2</p>
+    <button class="btn ghost" style="margin-top:8px;padding:8px 14px;font-size:13px" onclick="go('levels')">اختار مستوى</button>
+  </div>
+  </div>`;
+}
+
+/* ---------- vocab game (v4.3) ---------- */
+let GM={on:false,level:'all',t:60,cur:null,ans:null,score:0,streak:0,bestStreak:0,done:false,right:0,asked:0};
+let GMI=null;
+function gmBest(lv){return S.game&&S.game.best&&S.game.best[lv]!==undefined?S.game.best[lv]:null}
+function gmPool(lv){
+  const all=allVocab().filter(function(v){return v.de&&v.ar});
+  return lv==='all'?all:all.filter(function(v){return v.level===lv});
+}
+function gmShuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}
+  return a;
+}
+function gmOptions(word,pool){
+  const seen={},others=[];
+  pool.forEach(function(v){if(v.ar!==word.ar&&!seen[v.ar]){seen[v.ar]=1;others.push(v.ar)}});
+  const opts=gmShuffle(others).slice(0,3);
+  opts.push(word.ar);
+  return gmShuffle(opts);
+}
+function gmNext(){
+  const pool=gmPool(GM.level);
+  if(pool.length<4){GM.done=true;GM.on=false;return}
+  let w=pool[Math.floor(Math.random()*pool.length)];
+  if(GM.cur&&pool.length>4){let g=0;while(w.ar===GM.cur.ar&&g++<8)w=pool[Math.floor(Math.random()*pool.length)]}
+  GM.cur={de:w.de,ar:w.ar,opts:gmOptions(w,pool)};
+  GM.ans=null;
+}
+function gmStart(lv){
+  GM={on:true,level:lv||GM.level||'all',t:60,cur:null,ans:null,score:0,streak:0,bestStreak:0,done:false,right:0,asked:0};
+  gmNext();
+  if(GMI)clearInterval(GMI);
+  GMI=setInterval(gmTick,1000);
+  if(route.v!=='game'){go('game');return}
+  window.scrollTo(0,0);render();
+}
+function gmTick(){
+  if(!GM.on||GM.done){if(GMI){clearInterval(GMI);GMI=null}return}
+  GM.t--;
+  if(GM.t<=0){gmEnd();return}
+  render();
+}
+function gmEnd(){
+  GM.done=true;GM.on=false;
+  if(GMI){clearInterval(GMI);GMI=null}
+  if(!S.game)S.game={best:{}};
+  if(!S.game.best)S.game.best={};
+  const b=S.game.best[GM.level];
+  if(b===undefined||GM.score>b)S.game.best[GM.level]=GM.score;
+  if(GM.score>0){S.xp+=GM.score;S.lastStudy=today();logInc('game',GM.score)}
+  save();render();
+}
+function gmPick(j){
+  if(GM.ans!==null||!GM.cur)return;
+  GM.ans=j;GM.asked++;
+  const ok=GM.cur.opts[j]===GM.cur.ar;
+  if(ok){GM.score++;GM.right++;GM.streak++;if(GM.streak>GM.bestStreak)GM.bestStreak=GM.streak}
+  else GM.streak=0;
+  render();
+  setTimeout(function(){if(!GM.on||GM.done)return;gmNext();render()},ok?420:950);
+}
+function viewGame(){
+  const lv=GM.level||'all';
+  if(!GM.on&&!GM.done){
+    const levels=DATA.levels.map(function(l){return l.id});
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">لعبة المفردات</h2>
+      <p class="lsub">٦٠ ثانية · اختار المعنى الصح بسرعة</p></div></div>
+    <div class="card" style="margin-top:12px">
+      <div class="center" style="color:var(--gold);display:flex;justify-content:center">${ic('zap',44)}</div>
+      <p class="small center" style="margin-top:8px">كل إجابة صح = نقطة و XP. السلسلة المتتالية بتزوّد حماسك.</p>
+      <div class="rowline" style="margin-top:10px"><b>أحسن نتيجة</b><span>${gmBest(lv)===null?'—':gmBest(lv)+' نقطة'}</span></div>
+    </div>
+    <p class="small" style="margin:14px 0 6px">اختار المستوى</p>
+    <div class="chips">${['all'].concat(levels).map(function(x){return `<button class="chip ${lv===x?'sel':''}" onclick="GM.level='${x}';render()">${x==='all'?'كل المستويات':x}</button>`}).join('')}</div>
+    <button class="btn gold" style="margin-top:16px" onclick="gmStart('${lv}')">${ic('zap',16)} ابدأ التحدي</button>
+    </div>`;
+  }
+  if(GM.done){
+    const best=gmBest(GM.level),p=GM.asked?pct(GM.right,GM.asked):0;
+    const msg=GM.score>=15?'ممتاز، سرعتك حلوة':GM.score>=8?'كويس — جرّب تكسر رقمك':'كل مرة بتسرع أكتر';
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:var(--gold);display:flex;justify-content:center">${ic('zap',48)}</div>
+      <h2 style="margin:10px 0 2px">${GM.score} نقطة</h2>
+      <p class="small">${msg}</p>
+    </div>
+    <div class="card">
+      <div class="rowline"><b>إجابات صح</b><span>${GM.right} من ${GM.asked} · ${p}%</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>أطول سلسلة</b><span>${GM.bestStreak}</span></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best===null?'—':best+' نقطة'}</span></div>
+      <div class="rowline"><b>نقاط المكسب</b><span><bdi>+${GM.score} XP</bdi></span></div>
+    </div>
+    <button class="btn gold" style="margin-top:12px" onclick="gmStart('${GM.level}')">${ic('refresh',16)} العب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="GM.done=false;GM.on=false;render()">غيّر المستوى</button>
+    </div>`;
+  }
+  const c=GM.cur||{de:'',ar:'',opts:[]};
+  const answered=GM.ans!==null;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${lv==='all'?'كل المستويات':lv} · لعبة مفردات</p><b style="font-size:15px">${ic('zap',15)} ${GM.score} نقطة</b></div>
+    <span class="pill gold" style="font-size:14px">${GM.t} ث</span>
+  </div>
+  <div class="bar"><i style="width:${pct(GM.t,60)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <div class="center">
+      <span style="font-size:26px;font-weight:800;direction:ltr;display:inline-block">${esc(c.de)}</span>
+      <div style="margin-top:6px"><button class="iconbtn" onclick="speak('${esc(c.de)}')">${ic('speaker',18)}</button></div>
+    </div>
+    <div style="margin-top:12px">
+      ${c.opts.map(function(o,j){
+        let cls='qopt';
+        if(answered){if(o===c.ar)cls+=' good';else if(j===GM.ans)cls+=' bad'}
+        return `<button class="${cls}" onclick="gmPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`;
+      }).join('')}
+    </div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px">
+    <span class="small">${ic('flame',14)} سلسلة ${GM.streak}</span>
+    <span class="small">${GM.right} صح من ${GM.asked}</span>
+  </div>
+  </div>`;
+}
+
+/* ---------- achievements (v4.4) ---------- */
+function achList(){
+  const d=totalDone(), sv=savedCount(), xp=S.xp||0, st=S.streak||0;
+  const qzN=Object.keys(S.qz||{}).length, wrN=Object.keys(S.wr||{}).length;
+  const gmBest=Math.max(0,Object.keys((S.game&&S.game.best)||{}).map(function(k){return Number(S.game.best[k])||0}).concat([0]).reduce(function(a,b){return Math.max(a,b)},0));
+  function lvDone(l){const ls=byLevel(l);return {cur:ls.filter(function(x){return S.done[x.id]}).length,goal:ls.length}}
+  const a1=lvDone('A1'),b1=lvDone('B1'),c2=lvDone('C2');
+  return [
+    {ic:'book',  t:'أول درس',        s:'خلصت أول درس',            cur:d,   goal:1},
+    {ic:'book',  t:'10 دروس',        s:'عشرة دروس خلصوا',          cur:d,   goal:10},
+    {ic:'book',  t:'50 درس',         s:'نص الطريق',                cur:d,   goal:50},
+    {ic:'book',  t:'100 درس',        s:'مية درس ورا بعض',          cur:d,   goal:100},
+    {ic:'cap',   t:'الكورس كامل',    s:'كل دروس الكورس',         cur:d,   goal:250},
+    {ic:'star',  t:'100 كلمة',       s:'كلمات محفوظة للمراجعة',    cur:sv,  goal:100},
+    {ic:'star',  t:'500 كلمة',       s:'حفظت نص المفردات',         cur:sv,  goal:500},
+    {ic:'flame', t:'سلسلة 3 أيام',   s:'3 أيام متواصلة',           cur:st,  goal:3},
+    {ic:'flame', t:'سلسلة 7 أيام',   s:'أسبوع كامل',               cur:st,  goal:7},
+    {ic:'flame', t:'سلسلة 30 يوم',   s:'شهر متواصل',               cur:st,  goal:30},
+    {ic:'star',  t:'100 XP',         s:'أول مية نقطة',             cur:xp,  goal:100},
+    {ic:'star',  t:'1000 XP',        s:'ألف نقطة',                 cur:xp,  goal:1000},
+    {ic:'target',t:'أول اختبار',     s:'اختبرت درس',               cur:qzN, goal:1},
+    {ic:'target',t:'10 اختبارات',    s:'عشرة اختبارات',            cur:qzN, goal:10},
+    {ic:'pen',   t:'أول تمرين كتابة',s:'كتبت جملة وصحّحتها',       cur:wrN, goal:1},
+    {ic:'pen',   t:'10 تمارين كتابة',s:'عشرة تمارين',              cur:wrN, goal:10},
+    {ic:'zap',   t:'أول لعبة',       s:'لعبت تحدي المفردات',       cur:(gmBest>0?1:0), goal:1},
+    {ic:'zap',   t:'15 نقطة لعبة',   s:'سرعة في التحدي',           cur:gmBest, goal:15},
+    {ic:'cap',   t:'A1 كامل',        s:'خلصت مستوى A1',            cur:a1.cur, goal:a1.goal},
+    {ic:'cap',   t:'B1 كامل',        s:'خلصت مستوى B1',            cur:b1.cur, goal:b1.goal},
+    {ic:'cap',   t:'C2 كامل',        s:'وصلت للاحتراف',            cur:c2.cur, goal:c2.goal}
+  ];
+}
+function achEarned(){return achList().filter(function(a){return a.cur>=a.goal}).length}
+function viewAchv(){
+  const list=achList(), got=achEarned(), n=list.length, p=pct(got,n);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">الإنجازات</h2>
+    <p class="lsub">شارات بتتفتح لوحدها مع كل خطوة</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px">${got} من ${n} شارة</b>
+      <span class="pill gold">${p}%</span>
+    </div>
+    <div class="bar" style="margin-top:10px"><i style="width:${p}%"></i></div>
+    <p class="small" style="margin-top:10px">${got===n?'كل الشارات اتفتحت — إنجاز حقيقي':got>=n/2?'نص الطريق خلص، كمّل':'كل درس وكلمة بتقرّبك لشارة جديدة'}</p>
+  </div>
+  <div class="agrid">
+    ${list.map(function(a){
+      const ok=a.cur>=a.goal, pp=pct(Math.min(a.cur,a.goal),a.goal);
+      return `<div class="achv ${ok?'on':''}">
+        <div class="ai">${ic(a.ic,20)}</div>
+        <b>${a.t}</b>
+        <span>${a.s}</span>
+        <div class="bar"><i style="width:${pp}%"></i></div>
+        <small>${Math.min(a.cur,a.goal)} من ${a.goal}</small>
+      </div>`;
+    }).join('')}
+  </div>
+  <button class="btn ghost" style="margin-top:14px" onclick="go('stats')">${ic('chart',16)} شوف إحصائياتك</button>
+  </div>`;
+}
+
+/* ---------- daily goal (v4.5) ---------- */
+function goal(){
+  if(!S.goal||typeof S.goal!=='object')S.goal={min:15,day:today(),sec:0,hist:{}};
+  const g=S.goal;
+  if(!g.hist)g.hist={};
+  if(!g.min)g.min=15;
+  if(g.day!==today()){g.day=today();g.sec=0}
+  return g;
+}
+function goalMins(){return Math.floor(goal().sec/60)}
+function goalPct(){const g=goal();return pct(Math.min(g.sec,g.min*60),g.min*60)}
+function goalDone(){const g=goal();return g.sec>=g.min*60}
+function goalTick(){
+  if(document.hidden)return;
+  const g=goal();
+  g.sec+=30;g.hist[g.day]=g.sec;save();
+  const bar=document.getElementById('goalbar');
+  if(bar)bar.style.width=goalPct()+'%';
+  const txt=document.getElementById('goaltxt');
+  if(txt)txt.textContent=goalMins()+' من '+g.min+' دقيقة';
+}
+function setGoal(m){const g=goal();g.min=+m||15;save();toast('هدفك اليومي بقى '+g.min+' دقيقة');render()}
+function goalWeek(){
+  const g=goal(),out=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const k=d.toISOString().slice(0,10);
+    out.push({k:k,v:i===0?Math.floor(g.sec/60):Math.floor((g.hist[k]||0)/60),isToday:i===0});
+  }
+  return out;
+}
+function viewGoal(){
+  const g=goal(),mins=goalMins(),p=goalPct(),wk=goalWeek();
+  const maxv=Math.max(g.min,...wk.map(function(x){return x.v}),1);
+  const hit=wk.filter(function(x){return x.v>=g.min}).length;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('home')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">هدفك اليومي</h2>
+    <p class="lsub">تحدد دقايق وتتابع نفسك</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px" id="goaltxt">${mins} من ${g.min} دقيقة</b>
+      <span class="pill ${goalDone()?'gold':''}">${p}%</span>
+    </div>
+    <div class="bar" style="margin-top:10px"><i id="goalbar" style="width:${p}%"></i></div>
+    <p class="small" style="margin-top:10px">${goalDone()?'خلصت هدف النهارده — أي دقيقة زيادة بتحسب':'فاضل '+Math.max(0,g.min-mins)+' دقيقة على هدف النهارده'}</p>
+  </div>
+  <p class="small" style="margin:16px 0 6px">هدفك اليومي</p>
+  <div class="chips">${[5,10,15,20,30,45,60].map(function(m){return `<button class="chip ${g.min===m?'sel':''}" onclick="setGoal(${m})">${m} دقيقة</button>`}).join('')}</div>
+  <div class="card" style="margin-top:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px">آخر 7 أيام</b>
+      <span class="pill">${hit} من 7 أيام وصلت الهدف</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:flex-end;height:104px;margin-top:14px">
+      ${wk.map(function(d){
+        const h=d.v?Math.max(8,Math.round(d.v/maxv*100)):4;
+        const ok=d.v>=g.min;
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
+          <span class="small" style="font-size:9.5px;${ok?'color:var(--gold)':'opacity:.5'}">${d.v||''}</span>
+          <div style="width:100%;border-radius:6px;height:${h}%;background:${ok?'linear-gradient(180deg,var(--gold),var(--red))':'var(--card2)'}"></div>
+          <span class="small" style="font-size:10px;${d.isToday?'color:var(--ink);font-weight:700':''}">${d.isToday?'النهارده':['ح','ن','ت','ر','خ','ج','س'][new Date(d.k).getDay()]}</span>
+        </div>`}).join('')}
+    </div>
+  </div>
+  <p class="small center" style="margin-top:12px">الوقت بيتحسب وانت فاتح التطبيق بس — من غير ما تفتحه مفيش دقايق.</p>
+  </div>`;
+}
+
+/* ---------- numbers & prices trainer (v4.6) ---------- */
+const NU20=['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'];
+const NT={20:'zwanzig',30:'dreißig',40:'vierzig',50:'fünfzig',60:'sechzig',70:'siebzig',80:'achtzig',90:'neunzig'};
+function nu100(n){
+  if(n<20)return NU20[n];
+  const t=Math.floor(n/10)*10,r=n%10;
+  return r?(r===1?'ein':NU20[r])+'und'+NT[t]:NT[t];
+}
+function nu1000(n){
+  if(n<100)return nu100(n);
+  const h=Math.floor(n/100),r=n%100;
+  return (h===1?'ein':NU20[h])+'hundert'+(r?nu100(r):'');
+}
+function deNum(n){
+  n=Math.floor(Math.abs(n));
+  if(n===0)return 'null';
+  if(n<1000)return nu1000(n);
+  const th=Math.floor(n/1000),r=n%1000;
+  return (th===1?'ein':nu1000(th))+'tausend'+(r?nu1000(r):'');
+}
+function dePrice(c){
+  const e=Math.floor(c/100),ct=c%100;
+  const ew=e===1?'ein':deNum(e);
+  const cw=deNum(ct);
+  return ew+' Euro'+(ct?' '+cw:'');
+}
+function numRound(mode){
+  const items=[];
+  for(let i=0;i<8;i++){
+    let v,mins;
+    if(mode==='price'){v=(Math.floor(Math.random()*90)+1)*100+Math.floor(Math.random()*99);mins=v;}
+    else {v=Math.floor(Math.random()*9000)+21;}
+    const say=mode==='price'?dePrice(v):deNum(v);
+    const opts=[v];
+    const cands=[v+1,v-1,v+10,v-10,v+100,v-100,(v%100>=10)?v-((v%10)-(v%10===0?1:0)):v+3];
+    cands.forEach(function(c){if(c>0&&opts.indexOf(c)<0&&opts.length<4)opts.push(c)});
+    let guard=0;
+    while(opts.length<4&&guard++<50){const c=v+Math.floor(Math.random()*20)-10;if(c>0&&opts.indexOf(c)<0)opts.push(c)}
+    for(let j=opts.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));const t=opts[j];opts[j]=opts[k];opts[k]=t}
+    items.push({v:v,say:say,opts:opts,mode:mode});
+  }
+  return items;
+}
+let NUM={mode:'num',items:[],i:0,ans:null,score:0,done:false};
+function numStart(mode){
+  NUM={mode:mode||NUM.mode||'num',items:numRound(mode||NUM.mode||'num'),i:0,ans:null,score:0,done:false};
+  if(route.v!=='nums'){go('nums');return}
+  window.scrollTo(0,0);render();
+}
+function numPick(j){
+  if(NUM.ans!==null)return;
+  NUM.ans=j;
+  if(NUM.items[NUM.i].opts[j]===NUM.items[NUM.i].v){NUM.score++;S.xp+=2}
+  save();render();
+}
+function numNext(){
+  if(NUM.i+1>=NUM.items.length){NUM.done=true;save();window.scrollTo(0,0);render();return}
+  NUM.i++;NUM.ans=null;window.scrollTo(0,0);render();
+}
+function numFmt(v){return v>=100?(Math.floor(v/100)+','+String(v%100).padStart(2,'0')):String(v)}
+function viewNums(){
+  if(!NUM.items.length||NUM.done===undefined)NUM={mode:NUM.mode||'num',items:numRound(NUM.mode||'num'),i:0,ans:null,score:0,done:false};
+  const n=NUM.items.length;
+  if(NUM.done){
+    const p=pct(NUM.score,n);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${NUM.score>=n-1?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic('abc',46)}</div>
+      <h2 style="margin:10px 0 2px">${NUM.score} من ${n}</h2>
+      <p class="small">${NUM.score===n?'كلهم صح، ودتك مظبوطة':NUM.score>=n-2?'كويس جدًا':'كمّل تدريب والأرقام هتبقى سهلة'}</p>
+    </div>
+    <div class="card">
+      <div class="rowline"><b>النتيجة</b><span>${p}%</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>نقاط المكسب</b><span><bdi>+${NUM.score*2} XP</bdi></span></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="numStart('${NUM.mode}')">${ic('refresh',16)} جولة جديدة</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="go('more')">رجوع</button>
+    </div>`;
+  }
+  const it=NUM.items[NUM.i],answered=NUM.ans!==null;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${NUM.mode==='price'?'أسعار وشرا':'أرقام ألمانية'}</p><b style="font-size:15px">تدريب الأرقام</b></div>
+    <span class="pill">${NUM.i+1} من ${n}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(NUM.i,n)}%"></i></div>
+  <div class="chips" style="margin-top:10px">
+    <button class="chip ${NUM.mode==='num'?'sel':''}" onclick="numStart('num')">أرقام</button>
+    <button class="chip ${NUM.mode==='price'?'sel':''}" onclick="numStart('price')">أسعار</button>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <span class="pill gold">${it.mode==='price'?'السعر بالألماني':'الرقم بالألماني'}</span>
+    <div class="center" style="margin-top:12px">
+      <div class="numsay" style="font-size:${it.say.length<=12?26:it.say.length<=18?22:it.say.length<=26?18:15}px">${esc(it.say)}</div>
+      <div style="margin-top:8px"><button class="iconbtn" onclick="speak('${esc(it.say)}')">${ic('speaker',18)}</button></div>
+    </div>
+    <div style="margin-top:14px">
+      ${it.opts.map(function(o,j){
+        let cls='qopt';
+        if(answered){if(o===it.v)cls+=' good';else if(j===NUM.ans)cls+=' bad'}
+        return `<button class="${cls}" onclick="numPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v" style="direction:ltr;font-weight:700">${it.mode==='price'?numFmt(o)+' €':o}</span></button>`;
+      }).join('')}
+    </div>
+    ${answered?`<div class="actions" style="margin-top:12px"><button class="btn" onclick="numNext()">${NUM.i+1>=n?'شوف النتيجة':'اللي بعده'}</button></div>`:''}
+  </div>
+  <p class="small center" style="margin-top:10px">${answered?(NUM.items[NUM.i].opts[NUM.ans]===it.v?'✓ صح':'✗ الصح: '+(it.mode==='price'?numFmt(it.v)+' €':it.v)):'اسمع الرقم واختار الصح'}</p>
+  </div>`;
+}
+
+/* ---------- backup & restore (v4.7) ---------- */
+let BK={msg:'',code:''};
+function bkCounts(){
+  return {lessons:totalDone(),words:savedCount(),xp:S.xp||0,streak:S.streak||0,
+    qz:Object.keys(S.qz||{}).length,wr:Object.keys(S.wr||{}).length};
+}
+function bkPayload(){
+  return JSON.stringify({app:'Weg',kind:'weg-backup',version:DATA.version,at:new Date().toISOString(),state:S});
+}
+function bkExport(){
+  BK.code=bkPayload();
+  BK.msg='الملف اتجهّز — لو التحميل مافتحش، انسخ الكود من تحت';
+  try{
+    const blob=new Blob([BK.code],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='weg-backup-'+today()+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
+  }catch(e){}
+  render();
+}
+function bkCopy(){
+  BK.code=bkPayload();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(BK.code).then(function(){
+      BK.msg='الكود اتنسخ — احفظه في أي مكان';render();
+    }).catch(function(){
+      BK.msg='النسخ مامشيش — علّم على الكود وانسخه بإيدك';render();
+    });
+  }else{
+    BK.msg='علّم على الكود وانسخه بإيدك';render();
+  }
+}
+function bkParse(txt){
+  try{
+    const o=JSON.parse(txt);
+    const st=o&&o.state?o.state:o;
+    if(!st||typeof st!=='object')return null;
+    if(!st.done&&!st.saved&&st.xp===undefined)return null;
+    return st;
+  }catch(e){return null}
+}
+function bkApply(txt){
+  const st=bkParse(txt);
+  if(!st){BK.msg='الكود مش مفهوم — تأكد إنك لصقت الملف كامل';render();return}
+  S=Object.assign({},DEF,st);
+  save();
+  BK.msg='التقدّم اترجع — '+totalDone()+' درس و'+savedCount()+' كلمة';
+  render();
+}
+function bkImportFile(inp){
+  const f=inp.files&&inp.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=function(){bkApply(String(r.result||''))};
+  r.onerror=function(){BK.msg='مش قادر أقرا الملف';render()};
+  r.readAsText(f);
+}
+function viewBackup(){
+  const c=bkCounts();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">نسخة احتياطية</h2>
+    <p class="lsub">صدّر تقدّمك واسترجعه في أي وقت</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <b style="font-size:14px">اللي هيتحفظ</b>
+    <div class="rowline" style="margin-top:8px"><b>الدروس المكتملة</b><span>${c.lessons}</span></div>
+    <div class="rowline"><b>كلمات محفوظة</b><span>${c.words}</span></div>
+    <div class="rowline"><b>النقاط</b><span><bdi>${c.xp} XP</bdi></span></div>
+    <div class="rowline"><b>السلسلة</b><span>${c.streak} يوم</span></div>
+    <div class="rowline"><b>اختبارات خلصتها</b><span>${c.qz}</span></div>
+    <div class="rowline"><b>تمارين كتابة</b><span>${c.wr}</span></div>
+  </div>
+  <button class="btn" style="margin-top:12px" onclick="bkExport()">${ic('download',16)} صدّر ملف النسخة</button>
+  <button class="btn ghost" style="margin-top:8px" onclick="bkCopy()">${ic('pen',16)} انسخ الكود</button>
+  ${BK.code?`<div class="card" style="margin-top:12px">
+     <b style="font-size:13px">كود النسخة</b>
+     <textarea class="qin" rows="4" readonly style="margin-top:8px;font-size:11px;direction:ltr;text-align:left">${esc(BK.code)}</textarea>
+   </div>`:''}
+  <div class="card" style="margin-top:14px">
+    <b style="font-size:14px">استرجاع نسخة</b>
+    <p class="small" style="margin-top:6px">اختار ملف النسخة، أو الصق الكود تحت.</p>
+    <input id="bkfile" type="file" accept=".json,application/json,text/plain" onchange="bkImportFile(this)" style="display:none">
+    <button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('bkfile').click()">${ic('download',16)} اختار ملف النسخة</button>
+    <textarea class="qin" id="bkin" rows="3" placeholder='{"app":"Weg", ...}'
+      style="margin-top:10px;font-size:11px;direction:ltr;text-align:left"></textarea>
+    <button class="btn gold" style="margin-top:10px" onclick="bkApply(document.getElementById('bkin').value)">${ic('refresh',16)} ارجع التقدّم ده</button>
+  </div>
+  ${BK.msg?`<p class="small center" style="margin-top:12px;color:var(--gold)">${esc(BK.msg)}</p>`:''}
+  <p class="small center" style="margin-top:10px">النسخة فيها تقدّمك بس — مفيش أي بيانات شخصية.</p>
+  </div>`;
+}
+
+/* ---------- ready-made phrases (v4.8) ---------- */
+const RM=[
+ {g:'التعريف بنفسك',items:[
+  ['Ich heiße Mohamed und komme aus Ägypten.','اسمي محمد وجاي من مصر'],
+  ['Ich bin achtundzwanzig Jahre alt.','عندي ثمانية وعشرين سنة'],
+  ['Ich wohne seit drei Jahren in Kairo.','ساكن في القاهرة من تلات سنين'],
+  ['Ich arbeite als Ingenieur.','بشتغل مهندس'],
+  ['In meiner Freizeit lerne ich Deutsch.','في وقت فراغي بتعلم ألماني'],
+  ['Ich lerne Deutsch, weil ich in Deutschland arbeiten möchte.','بتعلم ألماني عشان عايز أشتغل في ألمانيا'],
+  ['Meine Muttersprache ist Arabisch.','لغتي الأم عربي'],
+  ['Ich habe einen Kurs bis Niveau B1 gemacht.','خدت كورس لحد مستوى B1']]},
+ {g:'إيميل رسمي',items:[
+  ['Sehr geehrte Damen und Herren,','السيدات والسادة المحترمين'],
+  ['Ich schreibe Ihnen wegen meiner Anmeldung.','بكتب لكم بخصوص تسجيلي'],
+  ['Ich möchte mich um die Stelle bewerben.','عايز أتقدم للوظيفة'],
+  ['Könnten Sie mir bitte weitere Informationen schicken?','ممكن تبعتولي معلومات أكتر لو سمحتوا؟'],
+  ['Anbei finden Sie meine Unterlagen.','مرفق معاكم أوراقي'],
+  ['Ich habe eine Frage zu meinem Termin.','عندي سؤال بخصوص ميعادي'],
+  ['Vielen Dank im Voraus.','شكرًا مقدمًا'],
+  ['Mit freundlichen Grüßen','مع أطيب التحيات']]},
+ {g:'إبداء الرأي',items:[
+  ['Meiner Meinung nach ist das eine gute Idee.','في رأيي دي فكرة كويسة'],
+  ['Ich bin der Meinung, dass wir mehr üben müssen.','أنا شايف إننا محتاجين نتدرب أكتر'],
+  ['Ich finde es wichtig, dass man jeden Tag lernt.','شايف إن المهم إن الواحد يتعلم كل يوم'],
+  ['Da bin ich anderer Meinung.','أنا شايف غير كده'],
+  ['Das sehe ich ähnlich.','أنا شايف نفس الحاجة تقريبًا'],
+  ['Einerseits ist es teuer, andererseits sehr gut.','من ناحية غالي، ومن ناحية تانية كويس جدًا'],
+  ['Ich stimme dir zu, aber es gibt ein Problem.','أنا موافق معاك، بس فيه مشكلة'],
+  ['Ich bin mir nicht sicher, ob das stimmt.','مش متأكد إن الكلام ده صح']]},
+ {g:'الطلب بأدب',items:[
+  ['Könnten Sie mir bitte helfen?','ممكن تساعدني لو سمحت؟'],
+  ['Würden Sie so freundlich sein und mir Bescheid geben?','ممكن تكون لطيف وتقوللي؟'],
+  ['Ich hätte eine Bitte.','عندي طلب'],
+  ['Dürfte ich Sie etwas fragen?','ممكن أسألك حاجة؟'],
+  ['Es wäre nett, wenn Sie mir antworten könnten.','يبقى لطف لو رديت عليّ'],
+  ['Könnten Sie das bitte wiederholen?','ممكن تعيد تاني لو سمحت؟'],
+  ['Hätten Sie kurz Zeit für mich?','عندك دقيقة ليا؟'],
+  ['Ich brauche Ihre Hilfe bei der Anmeldung.','محتاج مساعدتك في التسجيل']]},
+ {g:'في الامتحان الشفهي',items:[
+  ['Ich möchte gern über meine Arbeit sprechen.','عايز أتكلم عن شغلي'],
+  ['Auf dem Bild sehe ich eine Familie im Park.','في الصورة بشوف عيلة في الحديقة'],
+  ['Könnten Sie die Frage bitte wiederholen?','ممكن تعيد السؤال لو سمحت؟'],
+  ['Was meinen Sie dazu?','إنت شايف إيه في الموضوع ده؟'],
+  ['Ich möchte kurz zusammenfassen.','عايز ألخص بسرعة'],
+  ['Ein Beispiel dafür ist meine erste Reise.','مثال على ده أول سفرة ليا'],
+  ['Ich weiß es nicht genau, aber ich denke, das ist richtig.','مش متأكد بالظبط، بس أظن ده صح'],
+  ['Vielen Dank für die Frage.','شكرًا على السؤال']]},
+ {g:'الاعتذار والشكوى',items:[
+  ['Entschuldigen Sie bitte die Verspätung.','معلش على التأخير'],
+  ['Es tut mir leid, dass ich nicht kommen konnte.','آسف إني ماقدرتش أجي'],
+  ['Das war mein Fehler.','ده كان غلطي'],
+  ['Ich möchte mich beschweren, weil die Lieferung zu spät kam.','عايز أقدم شكوى لأن التوصيل اتأخر'],
+  ['Leider hat etwas nicht geklappt.','للأسف حاجة مامشيتش صح'],
+  ['Ich bitte um eine schnelle Antwort.','أرجو رد سريع'],
+  ['Könnten Sie das Problem bitte lösen?','ممكن تحلوا المشكلة لو سمحتوا؟'],
+  ['Ich hoffe auf Ihr Verständnis.','أتمنى إنكم تتفهموا']]}
+];
+let RMF={g:'الكل',q:''};
+function rmList(){
+  const q=RMF.q.trim().toLowerCase();
+  const out=[];
+  RM.forEach(function(grp){
+    if(RMF.g!=='الكل'&&grp.g!==RMF.g)return;
+    grp.items.forEach(function(it){
+      const hit=!q||it[0].toLowerCase().indexOf(q)>=0||it[1].indexOf(RMF.q.trim())>=0;
+      if(hit)out.push({g:grp.g,de:it[0],ar:it[1]});
+    });
+  });
+  return out;
+}
+function rmSetG(g){RMF.g=g;window.scrollTo(0,0);render()}
+function rmSetQ(v){RMF.q=v;const l=document.getElementById('rmlist');if(l)l.innerHTML=rmRows()}
+function rmRows(){
+  const list=rmList();
+  if(!list.length)return '<p class="small center" style="margin:16px 0">مفيش عبارة بالكلمة دي — جرّب كلمة تانية</p>';
+  return list.map(function(x){
+    return `<div class="card tight" style="margin-top:10px">
+      <div style="display:flex;align-items:flex-start;gap:10px">
+        <button class="iconbtn" onclick="speak('${esc(x.de).replace(/'/g,'&#39;')}')">${ic('speaker',16)}</button>
+        <div style="flex:1;min-width:0">
+          <p class="rmde">${esc(x.de)}</p>
+          <p class="rmar">${esc(x.ar)}</p>
+          <span class="pill" style="margin-top:8px">${esc(x.g)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function viewPhrases(){
+  const groups=['الكل'].concat(RM.map(function(g){return g.g}));
+  const list=rmList();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">عبارات جاهزة</h2>
+    <p class="lsub">جمل تستخدمها في الكلام والكتابة والامتحان</p></div></div>
+  <input class="qin" type="text" id="rmq" value="${esc(RMF.q)}" oninput="rmSetQ(this.value)"
+    placeholder="دوّر على عبارة عربي أو ألماني ..." style="margin-top:12px">
+  <div class="chips" style="margin-top:10px">
+    ${groups.map(function(g){return `<button class="chip ${RMF.g===g?'sel':''}" onclick="rmSetG('${esc(g)}')">${esc(g)}</button>`}).join('')}
+  </div>
+  <p class="small" style="margin:10px 0 0">${list.length} عبارة</p>
+  <div id="rmlist">${rmRows()}</div>
+  </div>`;
+}
+
+/* ---------- irregular verbs table (v4.9) ---------- */
+const IV=[
+ ['sein','war','ist gewesen','كان'],
+ ['haben','hatte','hat gehabt','عنده / يملك'],
+ ['werden','wurde','ist geworden','يبقى / يصبح'],
+ ['gehen','ging','ist gegangen','يروح / يمشي'],
+ ['kommen','kam','ist gekommen','يجي'],
+ ['fahren','fuhr','ist gefahren','يسوق / يسافر'],
+ ['fliegen','flog','ist geflogen','يطير'],
+ ['sehen','sah','hat gesehen','يشوف'],
+ ['essen','aß','hat gegessen','ياكل'],
+ ['trinken','trank','hat getrunken','يشرب'],
+ ['sprechen','sprach','hat gesprochen','يتكلم'],
+ ['nehmen','nahm','hat genommen','ياخد'],
+ ['geben','gab','hat gegeben','يدّي'],
+ ['finden','fand','hat gefunden','يلاقي'],
+ ['bleiben','blieb','ist geblieben','يفضل'],
+ ['schlafen','schlief','hat geschlafen','ينام'],
+ ['lesen','las','hat gelesen','يقرا'],
+ ['schreiben','schrieb','hat geschrieben','يكتب'],
+ ['helfen','half','hat geholfen','يساعد'],
+ ['treffen','traf','hat getroffen','يقابل'],
+ ['tragen','trug','hat getragen','يلبس / يشيل'],
+ ['wissen','wusste','hat gewusst','يعرف'],
+ ['denken','dachte','hat gedacht','يفكر'],
+ ['bringen','brachte','hat gebracht','يجيب'],
+ ['verstehen','verstand','hat verstanden','يفهم'],
+ ['beginnen','begann','hat begonnen','يبدأ'],
+ ['gewinnen','gewann','hat gewonnen','يكسب'],
+ ['verlieren','verlor','hat verloren','يخسر'],
+ ['stehen','stand','hat gestanden','يقف'],
+ ['sitzen','saß','hat gesessen','يقعد'],
+ ['liegen','lag','hat gelegen','مستلقي / يقع'],
+ ['laufen','lief','ist gelaufen','يجري'],
+ ['rufen','rief','hat gerufen','ينادي'],
+ ['schließen','schloss','hat geschlossen','يقفل'],
+ ['steigen','stieg','ist gestiegen','يطلع'],
+ ['fallen','fiel','ist gefallen','يقع'],
+ ['lassen','ließ','hat gelassen','يسيب'],
+ ['heißen','hieß','hat geheißen','اسمه'],
+ ['tun','tat','hat getan','يعمل'],
+ ['gefallen','gefiel','hat gefallen','يعجب'],
+ ['empfehlen','empfahl','hat empfohlen','ينصح / يرشّح'],
+ ['vergessen','vergaß','hat vergessen','ينسى'],
+ ['waschen','wusch','hat gewaschen','يغسل'],
+ ['ziehen','zog','hat gezogen','يسحب / ينتقل'],
+ ['schneiden','schnitt','hat geschnitten','يقطع'],
+ ['bitten','bat','hat gebeten','يطلب / يرجو'],
+ ['brechen','brach','hat gebrochen','يكسر'],
+ ['schwimmen','schwamm','ist geschwommen','يعوم'],
+ ['singen','sang','hat gesungen','يغني'],
+ ['halten','hielt','hat gehalten','يمسك / يوقف'],
+ ['anfangen','fing an','hat angefangen','يبدأ'],
+ ['aufstehen','stand auf','ist aufgestanden','يصبح من النوم'],
+ ['einladen','lud ein','hat eingeladen','يعزم'],
+ ['mitnehmen','nahm mit','hat mitgenommen','ياخد معاه'],
+ ['können','konnte','hat gekonnt','يقدر'],
+ ['müssen','musste','hat gemusst','لازم'],
+ ['dürfen','durfte','hat gedurft','مسموح له'],
+ ['sollen','sollte','hat gesollt','المفروض'],
+ ['wollen','wollte','hat gewollt','عايز'],
+ ['mögen','mochte','hat gemocht','يحب']
+];
+let IVQ='';
+function ivList(){
+  const q=IVQ.trim(), nq=norm(q);
+  const list=q?IV.filter(function(v){
+    return norm(v[0]).indexOf(nq)>=0||norm(v[1]).indexOf(nq)>=0||norm(v[2]).indexOf(nq)>=0||v[3].indexOf(q)>=0;
+  }):IV;
+  return list;
+}
+function ivSetQ(v){IVQ=v;const el=document.getElementById('ivlist');if(el)el.innerHTML=ivRows()}
+function ivRows(){
+  const list=ivList();
+  if(!list.length)return '<p class="small center" style="margin:16px 0">مفيش فعل بالبحث ده — جرّب كلمة تانية</p>';
+  return '<p class="small" style="margin:10px 0 0">'+list.length+' فعل</p>'+list.map(function(v){
+    return `<div class="card tight" style="margin-top:10px">
+      <div class="ivhead">
+        <p class="ivin">${esc(v[0])}</p>
+        <button class="iconbtn" onclick="speak('${esc(v[0])}')">${ic('speaker',16)}</button>
+      </div>
+      <div class="ivf"><span class="k">الماضي</span><b>${esc(v[1])}</b></div>
+      <div class="ivf"><span class="k">التام</span><b>${esc(v[2])}</b></div>
+      <p class="iv3">${esc(v[3])}</p>
+    </div>`;
+  }).join('');
+}
+function viewIrregular(){
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">الأفعال الشاذة</h2>
+    <p class="lsub">${IV.length} فعل بأهم تلات صيغ</p></div></div>
+  <input class="qin" type="text" id="ivq" value="${esc(IVQ)}" oninput="ivSetQ(this.value)"
+    placeholder="دوّر على فعل عربي أو ألماني ..." style="margin-top:12px">
+  <div id="ivlist">${ivRows()}</div>
+  <div class="card tight" style="margin-top:14px">
+    <b style="font-size:13px">ملاحظة سريعة</b>
+    <p class="small" style="margin-top:6px">الأفعال اللي بتيجي مع ist بتاخد sein في التام (حركة أو تغيّر حالة)، والباقي بياخد hat.</p>
+  </div>
+  </div>`;
+}
+
+/* ---------- 30-day plan (v5.0) ---------- */
+function planDays(){
+  const a1=byLevel('A1').slice(0,10), a2=byLevel('A2').slice(0,10), b1=byLevel('B1').slice(0,10);
+  return [].concat(a1,a2,b1).map(function(l,i){
+    return {n:i+1,l:l,done:!!S.done[l.id]};
+  });
+}
+function planNow(){
+  const d=planDays();
+  const i=d.findIndex(function(x){return !x.done});
+  return i<0?null:d[i];
+}
+function planCount(){
+  const d=planDays();
+  return {done:d.filter(function(x){return x.done}).length,total:d.length};
+}
+function viewPlan(){
+  const days=planDays(), c=planCount(), now=planNow(), p=pct(c.done,c.total);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">خطة ٣٠ يوم</h2>
+    <p class="lsub">من A1 لـ B1 — درس كل يوم</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px">${c.done} من ${c.total} يوم</b>
+      <span class="pill gold">${p}%</span>
+    </div>
+    <div class="bar" style="margin-top:10px"><i style="width:${p}%"></i></div>
+    <p class="small" style="margin-top:10px">${c.done===c.total?'خلصت الخطة كلها — راجع بقى كل يوم':'كل يوم فيه درس واحد. خلصه وعلّم عليه لوحده.'}</p>
+    ${now?`<button class="btn" style="margin-top:12px" onclick="go('lesson','${now.l.id}')">${ic('book',16)} ابدأ يوم ${now.n}</button>`:''}
+  </div>
+  <div style="margin-top:14px">
+    ${days.map(function(d){
+      const isNow=now&&d.n===now.n;
+      return `<div class="pday ${d.done?'done':''} ${isNow?'now':''}" onclick="go('lesson','${d.l.id}')">
+        <div class="pnum">${d.done?ic('check',16):d.n}</div>
+        <div class="pinfo">
+          <b>${esc(d.l.de)}</b>
+          <span>${lvlLabel(d.l.level)} · درس ${d.l.n}${isNow?' · دورك النهارده':''}</span>
+        </div>
+        <div class="pgo">›</div>
+      </div>`;
+    }).join('')}
+  </div>
+  <p class="small center" style="margin-top:14px">الخطة بتمشي بالترتيب — لو فوّت يوم، كمّل من اللي بعده.</p>
+  </div>`;
+}
+
+/* ---------- appearance: dark / light / auto (v5.1) ---------- */
+function tmode(){return (S.tmode==='auto'||S.tmode==='light'||S.tmode==='dark')?S.tmode:'dark'}
+function effTheme(){
+  const m=tmode();
+  if(m!=='auto')return m;
+  const h=new Date().getHours();
+  return (h>=19||h<7)?'dark':'light';
+}
+function applyTheme(){document.documentElement.dataset.theme=effTheme()}
+function setTmode(m){
+  S.tmode=m;if(m!=='auto')S.theme=m;
+  save();applyTheme();lastEff=effTheme();
+  toast(m==='auto'?'المظهر بقى تلقائي حسب الوقت':m==='light'?'المظهر فاتح':'المظهر داكن');
+  render();
+}
+function viewTheme(){
+  const m=tmode(), eff=effTheme();
+  const opts=[['dark','داكن','مريح للعين بالليل'],
+              ['light','فاتح','أوضح في النور'],
+              ['auto','تلقائي','داكن بعد ٧ بالليل وفاتح بالنهار']];
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">المظهر</h2>
+    <p class="lsub">اختار شكل التطبيق</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div class="rowline"><b>المظهر الحالي</b><span>${eff==='dark'?'داكن':'فاتح'}</span></div>
+    <div class="rowline"><b>الوضع</b><span>${m==='auto'?'تلقائي حسب الوقت':m==='dark'?'داكن دايمًا':'فاتح دايمًا'}</span></div>
+  </div>
+  <div style="margin-top:12px">
+    ${opts.map(function(o){
+      return `<button class="lesson ${m===o[0]?'on':''}" onclick="setTmode('${o[0]}')" style="margin-top:10px">
+        <div class="num" style="font-size:16px">${ic(o[0]==='auto'?'sun':o[0]==='light'?'sun':'moon',20)}</div>
+        <div class="t"><b>${o[1]}</b><span>${o[2]}</span></div>
+        <div class="go">${m===o[0]?'✓':'›'}</div>
+      </button>`;
+    }).join('')}
+  </div>
+  <p class="small center" style="margin-top:14px">زر الشمس/القمر فوق بيدوّر بين الداكن والفاتح على طول.</p>
+  </div>`;
+}
+
+/* ---------- tap-to-translate (v5.2) ---------- */
+let TP={text:'',words:[],sel:null};
+let VIDX=null;
+function vBare(k){return k.replace(/^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|sich)\s+/,'')}
+function vIndex(){
+  if(VIDX)return VIDX;
+  VIDX={};
+  allVocab().forEach(function(v){
+    const k=norm(v.de);
+    if(!k)return;
+    if(!VIDX[k])VIDX[k]=v;
+    const b=vBare(k);
+    if(b&&b!==k&&!VIDX[b])VIDX[b]=v;
+  });
+  return VIDX;
+}
+function tpClean(w){
+  return String(w).replace(/[.,!?;:„“”"'’()\[\]…–—»«]/g,'');
+}
+function tpLookup(w){
+  const idx=vIndex();
+  const raw=tpClean(w);
+  if(!raw)return null;
+  const k=norm(raw);
+  if(idx[k])return idx[k];
+  const strip=vBare(k);
+  if(strip!==k&&idx[strip])return idx[strip];
+  if(k.length>=6){
+    let best=null;
+    for(const key in idx){
+      if(key.length>=5&&k.length>key.length&&k.indexOf(key)>=0&&(!best||key.length>best.length))best=key;
+    }
+    if(best)return idx[best];
+  }
+  return null;
+}
+function tpNear(w){
+  const idx=vIndex();
+  const k=norm(tpClean(w));
+  if(k.length<4)return null;
+  let best=null;
+  for(const key in idx){
+    if(key.indexOf(k)===0&&key.length>k.length&&key.length<=k.length+3&&(!best||key.length<best.length))best=key;
+  }
+  return best?idx[best]:null;
+}
+function tpSet(v){TP.text=v}
+function tpRun(){
+  const parts=String(TP.text||'').trim().split(/\s+/).filter(Boolean);
+  TP.words=parts.map(function(w){return {w:w,hit:tpLookup(w)}});
+  TP.sel=null;
+  window.scrollTo(0,0);render();
+}
+function tpPick(i){TP.sel=i;render()}
+function tpClear(){TP={text:'',words:[],sel:null};render()}
+function viewTap(){
+  const known=TP.words.filter(function(x){return x.hit}).length;
+  const sel=(TP.sel!==null&&TP.words[TP.sel])?TP.words[TP.sel]:null;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">ترجمة بالضغط</h2>
+    <p class="lsub">الصق أي نص ألماني ودوس على أي كلمة</p></div></div>
+  <textarea class="qin" id="tpin" rows="3" placeholder="Ich fahre morgen mit dem Zug zum Bahnhof."
+    style="margin-top:12px;direction:ltr;text-align:left;font-size:14px"
+    oninput="tpSet(this.value)">${esc(TP.text)}</textarea>
+  <div class="actions" style="margin-top:10px">
+    <button class="btn" onclick="tpRun()">${ic('search',16)} ترجم الكلمات</button>
+    ${TP.words.length?`<button class="btn ghost" onclick="tpClear()">مسح</button>`:''}
+  </div>
+  ${TP.words.length?`<div class="card" style="margin-top:12px">
+    <div class="rowline"><b>الكلمات</b><span>${known} من ${TP.words.length} في القاموس</span></div>
+    <div style="margin-top:10px">
+      ${TP.words.map(function(x,i){
+        const cls='tpword'+(x.hit?' known':' unk')+(TP.sel===i?' sel':'');
+        return `<button class="${cls}" onclick="tpPick(${i})">${esc(x.w)}</button>`;
+      }).join('')}
+    </div>
+  </div>`:''}
+  ${sel?`<div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="iconbtn" onclick="speak('${esc(tpClean(sel.w)).replace(/'/g,'&#39;')}')">${ic('speaker',16)}</button>
+      <div style="flex:1;min-width:0">
+        <p class="tpsel">${esc(sel.w)}</p>
+        ${sel.hit?`<p class="tpmean">${esc(sel.hit.ar)}</p>
+        ${sel.hit.note?`<p class="small" style="margin-top:4px">${esc(sel.hit.note)}</p>`:''}
+        <div class="rowline" style="margin-top:8px"><b>في القاموس</b><span>${esc(sel.hit.de)}</span></div>
+        <div class="rowline"><b>المستوى</b><span>${sel.hit.level}</span></div>
+        ${sel.hit.de!==tpClean(sel.w)?`<p class="small" style="margin-top:6px">الكلمة جاية من «${esc(sel.hit.de)}»</p>`:''}`
+        :`<p class="tpmean">مش في قاموس التطبيق</p>
+        ${tpNear(sel.w)?`<p class="small" style="margin-top:6px">أقرب كلمة في القاموس: «${esc(tpNear(sel.w).de)}» — ${esc(tpNear(sel.w).ar)}</p>`:`<p class="small" style="margin-top:6px">جرّب تدوّر عليها في القاموس، أو احفظها من درس قريب منها.</p>`}`}
+      </div>
+    </div>
+  </div>`:''}
+  ${TP.words.length?'':'<p class="small center" style="margin-top:14px">بيشتغل مع كل كلمة من الـ٢٥٠٠ كلمة اللي في الكورس — من غير نت.</p>'}
+  </div>`;
+}
+
+/* ---------- daily reminder (v1.6) ---------- */
+function remDef(){return {on:true,time:'19:00',lastNotified:null}}
+function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
+function doneToday(){return S.lastStudy===today()}
+function markStudy(){S.lastStudy=today();save()}
+function fmtTime(hm){
+  const p=String(hm||'19:00').split(':');
+  let h=parseInt(p[0],10);const m=p[1]||'00';
+  const sfx=h<12?'ص':'م';
+  h=h%12;if(h===0)h=12;
+  return h+':'+m+' '+sfx;
+}
+function notifState(){
+  if(!('Notification' in window))return 'unsupported';
+  return Notification.permission;
+}
+function askNotif(){
+  if(!('Notification' in window)){toast('المتصفح ده مابيدعمش الإشعارات');return}
+  Notification.requestPermission().then(function(p){
+    toast(p==='granted'?'الإشعارات اتفعّلت':'الإشعارات مرفوضة من المتصفح');
+    render();
+  }).catch(function(){toast('مش قادر أطلب إذن الإشعارات')});
+}
+function setRemTime(v){rem().time=v||'19:00';save();toast('التذكير اتظبط على '+fmtTime(rem().time));render()}
+function toggleRem(){const r=rem();r.on=!r.on;save();toast(r.on?'التذكير اليومي اتفعّل':'التذكير اليومي اتقفل');render()}
+function checkReminder(){
+  const r=rem();
+  if(!r.on)return;
+  const t=today();
+  if(r.lastNotified===t)return;
+  const now=new Date();
+  const hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(hm<r.time)return;
+  r.lastNotified=t;save();
+  if(doneToday())return;
+  toast('تذكير: لسه ماذاكرتش النهارده — 10 دقايق تكفي');
+  if(notifState()==='granted'){
+    try{new Notification('Weg · تذكير',{body:'لسه ماذاكرتش النهارده. درس واحد أو 5 كلمات مراجعة وخلاص.',icon:'icon-192.png',tag:'weg-daily'})}catch(e){}
+  }
+}
+function viewReminder(){
+  const r=rem(),st=notifState();
+  const stTxt=st==='granted'?'مفعّلة':st==='denied'?'مرفوضة من المتصفح':st==='default'?'لسه مطلبتش إذن':'المتصفح مابيدعمهاش';
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+  <h2 class="ltitle" style="font-size:19px">تذكير يومي</h2></div>
+  <p class="small">تذكير واحد في اليوم يخليك ماتكسرش السلسلة. التطبيق بيفكّرك أول ما تفتحه بعد الميعاد لو لسه ماذاكرتش.</p>
+  <div class="card">
+    <div class="rowline"><b>الحالة</b><span>${r.on?'مفتوح':'مقفول'}</span></div>
+    <div class="rowline"><b>الميعاد</b><span>${fmtTime(r.time)}</span></div>
+    <div class="rowline"><b>النهارده</b><span>${doneToday()?'ذاكرت ✓':'لسه ماذاكرتش'}</span></div>
+    <div class="rowline"><b>إشعارات المتصفح</b><span>${stTxt}</span></div>
+  </div>
+  <div class="card tight" style="margin-top:12px">
+    <b style="font-size:13.5px">وقت التذكير</b>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+      <input type="time" value="${esc(r.time)}" onchange="setRemTime(this.value)">
+      <button class="btn ghost" style="flex:1" onclick="toggleRem()">${r.on?'اقفل التذكير':'فعّل التذكير'}</button>
+    </div>
+  </div>
+  <div class="card tight" style="margin-top:12px">
+    <b style="font-size:13.5px">إشعار من المتصفح</b>
+    <p style="margin-top:6px">الإشعار بيظهر لما التطبيق مفتوح (أو مثبت وفي الخلفية على أندرويد). من غير سيرفر مفيش إشعار والتطبيق مقفول تمامًا — ده بيجي في نسخة لاحقة.</p>
+    ${st==='granted'
+      ?`<div class="flash" style="margin-top:10px">الإشعارات مفعّلة ✓</div>`
+      :`<button class="btn gold" style="margin-top:10px" onclick="askNotif()">${ic('bell',16)} فعّل الإشعارات</button>`}
+  </div>
+  <p class="small center" style="margin-top:14px">${r.on?'هنفكّرك كل يوم الساعة '+fmtTime(r.time):'التذكير مقفول دلوقتي'}</p>
+  </div>`;
+}
+
+/* ---------- weekly stats (v1.7) ---------- */
+const WDAYS=['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'];
+function logInc(k,n){
+  const t=today();
+  if(!S.log)S.log={};
+  const d=S.log[t]||{l:0,w:0,q:0,r:0};
+  d[k]=(d[k]||0)+(n===undefined?1:n);
+  S.log[t]=d;
+  save();
+}
+function dayTotal(d){return d?(d.l||0)+(d.w||0)+(d.q||0)+(d.r||0)+(d.s||0):0}
+function last7(){
+  const out=[];
+  for(let i=6;i>=0;i--){
+    const dt=new Date();dt.setHours(12,0,0,0);dt.setDate(dt.getDate()-i);
+    const key=dt.toISOString().slice(0,10);
+    const rec=(S.log||{})[key]||{l:0,w:0,q:0,r:0};
+    out.push({key:key,label:WDAYS[dt.getDay()],v:dayTotal(rec),rec:rec,isToday:i===0});
+  }
+  return out;
+}
+function weekTotals(){
+  const days=last7(),tot={l:0,w:0,q:0,r:0,s:0};
+  days.forEach(d=>{tot.l+=d.rec.l||0;tot.w+=d.rec.w||0;tot.q+=d.rec.q||0;tot.r+=d.rec.r||0;tot.s+=d.rec.s||0});
+  return tot;
+}
+function viewStats(){
+  const days=last7(),tot=weekTotals();
+  const maxv=Math.max(1,...days.map(d=>d.v));
+  const active=days.filter(d=>d.v>0).length;
+  const best=days.slice().sort((a,b)=>b.v-a.v)[0];
+  const totalAll=tot.l+tot.w+tot.q+tot.r+tot.s;
+  const summary=totalAll===0
+    ? 'لسه مفيش نشاط الأسبوع ده. ابدأ درس واحد النهارده والسجل هيتعبى لوحده.'
+    : 'الأسبوع ده: '+tot.l+' درس · '+tot.w+' كلمة جديدة · '+tot.q+' إجابة اختبار · '+tot.r+' مراجعة'+(best.v>0?' — أفضل يوم '+best.label:'');
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+  <h2 class="ltitle" style="font-size:19px">إحصائيات الأسبوع</h2></div>
+  <p class="small">كل نشاط بيتسجل لوحده: درس خلصته، كلمة حفظتها، سؤال اختبار، أو كلمة راجعتها.</p>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px">آخر 7 أيام</b>
+      <span class="pill">${active} من 7 أيام نشاط</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:flex-end;height:120px;margin-top:14px">
+      ${days.map(d=>{
+        const h=d.v?Math.max(8,Math.round(d.v/maxv*100)):4;
+        return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
+          <span class="small" style="font-size:9.5px;${d.v?'color:var(--gold)':'opacity:.5'}">${d.v||''}</span>
+          <div style="width:100%;border-radius:6px;height:${h}%;background:${d.v?'linear-gradient(180deg,var(--gold),var(--red))':'var(--card2)'}"></div>
+          <span class="small" style="font-size:10px;${d.isToday?'color:var(--ink);font-weight:700':''}">${d.label}</span>
+        </div>`}).join('')}
+    </div>
+  </div>
+  <div class="stats" style="margin-top:12px">
+    <div class="statbox"><b>${tot.l}</b><span>درس</span></div>
+    <div class="statbox"><b>${tot.w}</b><span>كلمة جديدة</span></div>
+    <div class="statbox"><b>${tot.r}</b><span>مراجعة</span></div>
+  </div>
+  <div class="stats" style="margin-top:10px">
+    <div class="statbox"><b>${tot.q}</b><span>سؤال اختبار</span></div>
+    <div class="statbox"><b>${reviewAcc()}%</b><span>دقة المراجعة</span></div>
+    <div class="statbox"><b>${S.streak}</b><span>يوم متواصل</span></div>
+  </div>
+  <div class="card tight" style="margin-top:12px">
+    <div class="rowline"><b>إجمالي النشاط</b><span>${totalAll} نقطة نشاط</span></div>
+    <div class="rowline"><b>أفضل يوم</b><span>${best.v?best.label+' · '+best.v:'—'}</span></div>
+    <div class="rowline"><b>تدريب نطق</b><span>${tot.s} كلمة</span></div>
+    <div class="rowline"><b>كلمات محفوظة</b><span>${Object.keys(S.saved).length}</span></div>
+    <div class="rowline"><b>دروس مكتملة</b><span>${totalDone()}/${LESSONS.length}</span></div>
+  </div>
+  <div class="flash" style="margin-top:12px">${esc(summary)}</div>
+  </div>`;
+}
+
+/* ---------- interactive dialogue (v1.8) ---------- */
+function dlgBuild(id){
+  const l=lesson(id);
+  if(!l||!l.dialog||!l.dialog.lines||l.dialog.lines.length<2)return [];
+  const lines=l.dialog.lines;
+  const R=qzRand(qzHash(id)+31);
+  const sameLevel=[],anyLevel=[];
+  LESSONS.forEach(function(o){
+    if(o.id===id||!o.dialog||!o.dialog.lines)return;
+    o.dialog.lines.forEach(function(x){
+      anyLevel.push(x[1]);
+      if(o.level===l.level)sameLevel.push(x[1]);
+    });
+  });
+  const others=sameLevel.length>=6?sameLevel:anyLevel;
+  const qs=[];
+  for(let i=0;i<lines.length-1;i++){
+    const prompt=lines[i],ans=lines[i+1];
+    const opts=[ans[1]];let g=0;
+    while(opts.length<3&&g++<300){
+      const cand=others[Math.floor(R()*others.length)];
+      if(cand&&cand!==ans[1]&&opts.indexOf(cand)<0)opts.push(cand);
+    }
+    qzShuffle(opts,R);
+    qs.push({who:ans[0],say:prompt[1],sayAr:prompt[2],opts:opts,ans:opts.indexOf(ans[1]),right:ans[1],rightAr:ans[2]});
+  }
+  return qs;
+}
+let DLG={id:null,qs:[],i:0,pick:null,score:0,done:false};
+function dlgStart(id){
+  if(!S.dlg)S.dlg={};
+  DLG={id:id,qs:dlgBuild(id),i:0,pick:null,score:0,done:false};
+  if(route.v!=='dlg'||route.id!==id){go('dlg',id);return}
+  window.scrollTo(0,0);render();
+}
+function dlgPick(j){
+  if(DLG.pick!==null)return;
+  DLG.pick=j;
+  if(j===DLG.qs[DLG.i].ans)DLG.score++;
+  render();
+}
+function dlgNext(){
+  if(DLG.i+1>=DLG.qs.length){
+    DLG.done=true;
+    if(!S.dlg)S.dlg={};
+    S.dlg[DLG.id]=Math.max(S.dlg[DLG.id]||0,DLG.score);
+    S.xp+=DLG.score*3;
+    S.lastStudy=today();
+    logInc('q',DLG.qs.length);
+    save();window.scrollTo(0,0);render();return;
+  }
+  DLG.i++;DLG.pick=null;window.scrollTo(0,0);render();
+}
+function dlgBest(id){return S.dlg&&S.dlg[id]!==undefined?S.dlg[id]:null}
+function dlgSpeakNow(){const q=DLG.qs[DLG.i];if(q)speak(q.say)}
+function dlgSpeakRight(){const q=DLG.qs[DLG.i];if(q)speak(q.right)}
+function viewDlg(id){
+  if(DLG.id!==id)DLG={id:id,qs:dlgBuild(id),i:0,pick:null,score:0,done:false};
+  const l=lesson(id);
+  if(!l||!DLG.qs.length)return `<div class="wrap"><p class="empty">الحوار التفاعلي مش متاح للدرس ده</p></div>`;
+  const n=DLG.qs.length;
+  if(DLG.done){
+    const sc=DLG.score,p=pct(sc,n);
+    const msg=sc===n?'حوار كامل من غير غلطة':sc>=n-1?'قريب جدًا من الكمال':sc>=Math.ceil(n/2)?'تمام، جرّبه تاني وتبقى أحسن':'اسمع الحوار تاني وجرّب';
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${sc>=n-1?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(sc>=n-1?'check':'speaker',48)}</div>
+      <h2 style="margin:10px 0 2px">${sc} من ${n}</h2>
+      <p class="small">${msg}</p>
+    </div>
+    <div class="card">
+      <div class="rowline"><b>ردود صح</b><span>${sc} من ${n}</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${dlgBest(id)} من ${n}</span></div>
+      <div class="rowline"><b>نقاط المكسب</b><span>+${sc*3} XP</span></div>
+    </div>
+    <button class="btn" style="margin-top:12px" onclick="dlgStart('${id}')">${ic('refresh',16)} أعد الحوار</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="go('lesson','${id}')">رجوع للدرس</button>
+    </div>`;
+  }
+  const q=DLG.qs[DLG.i];
+  const answered=DLG.pick!==null;
+  const right=answered&&DLG.pick===q.ans;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${lvlLabel(l.level)} · درس ${l.n}</p><b style="font-size:15px">حوار تفاعلي</b></div>
+    <span class="pill">${DLG.i+1} من ${n}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(DLG.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <div class="small">${esc(q.who)} بيقول:</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+      <button class="speak" onclick="dlgSpeakNow()">${ic('speaker',16)}</button>
+      <b style="font-size:16px;direction:ltr;text-align:right;flex:1">${esc(q.say)}</b>
+    </div>
+    <div class="small" style="margin-top:4px">${fmt(q.sayAr)}</div>
+    <p style="margin:14px 0 0;color:var(--ink);font-size:14px">ردك إيه؟</p>
+    <div style="margin-top:8px">
+      ${q.opts.map(function(o,j){
+        let cls='qopt';
+        if(answered){if(j===q.ans)cls+=' good';else if(j===DLG.pick)cls+=' bad'}
+        return `<button class="${cls}" onclick="dlgPick(${j})"><span class="k">${'ABC'[j]}</span><span class="v" style="direction:ltr;text-align:right">${esc(o)}</span></button>`;
+      }).join('')}
+    </div>
+    ${answered?`<div class="card tight" style="margin-top:12px;background:var(--card2)">
+      <div class="small">الرد الصح (${esc(q.who)})</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+        <button class="speak" onclick="dlgSpeakRight()">${ic('speaker',16)}</button>
+        <b style="font-size:15px;direction:ltr;text-align:right;flex:1">${esc(q.right)}</b>
+      </div>
+      <div class="small" style="margin-top:4px">${fmt(q.rightAr)}</div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn" onclick="dlgNext()">${DLG.i+1>=n?'شوف النتيجة':'كمّل الحوار'}</button>
+    </div>`:''}
+  </div>
+  <p class="small center" style="margin-top:10px">${answered?(right?'✓ رد صح':'✗ مش الرد المناسب هنا'):'اختار الرد اللي يكمّل المحادثة'}</p>
+  </div>`;
+}
+
+/* ---------- pronunciation practice (v1.9) ---------- */
+let REC={id:null,i:0,words:[],rec:null,stream:null,chunks:[],url:null,err:null,count:0};
+function speakStart(id){
+  const l=lesson(id);
+  if(!l)return;
+  REC={id:id,i:0,words:l.vocab.slice(0,8),rec:null,stream:null,chunks:[],url:null,err:null,count:0};
+  if(route.v!=='speak'||route.id!==id){go('speak',id);return}
+  window.scrollTo(0,0);render();
+}
+function recSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder)}
+function recStart(){
+  if(!recSupported()){REC.err='المتصفح ده مابيدعمش التسجيل. جرّب من كروم أو من نسخة الأندرويد.';render();return}
+  if(REC.rec){return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    REC.stream=st;
+    let mr;
+    try{mr=new MediaRecorder(st)}catch(e){REC.err='مش قادر أبدأ التسجيل على الجهاز ده';render();return}
+    REC.chunks=[];
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)REC.chunks.push(e.data)};
+    mr.onstop=function(){
+      const type=REC.chunks[0]?REC.chunks[0].type:'audio/webm';
+      const blob=new Blob(REC.chunks,{type:type});
+      if(REC.url)URL.revokeObjectURL(REC.url);
+      REC.url=URL.createObjectURL(blob);
+      REC.rec=null;
+      REC.count++;
+      S.lastStudy=today();
+      logInc('s');
+      save();
+      render();
+    };
+    REC.rec=mr;REC.err=null;mr.start();render();
+  }).catch(function(e){
+    REC.err=(e&&e.name==='NotAllowedError')
+      ?'الميكروفون مرفوض. اسمح للميكروفون من إعدادات المتصفح وبعدين جرّب تاني.'
+      :'مش قادر أفتح الميكروفون على الجهاز ده.';
+    render();
+  });
+}
+function recStop(){
+  if(REC.rec&&REC.rec.state!=='inactive'){try{REC.rec.stop()}catch(e){}}
+  if(REC.stream){try{REC.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}REC.stream=null}
+}
+function recPlayMine(){
+  if(!REC.url){toast('لسه ماسجلتش');return}
+  try{new Audio(REC.url).play()}catch(e){toast('مش قادر أشغّل التسجيل')}
+}
+function recNext(){
+  if(REC.i+1>=REC.words.length){toast('خلصت كلمات الدرس — برافو');return}
+  recStop();
+  REC.i++;
+  if(REC.url){URL.revokeObjectURL(REC.url);REC.url=null}
+  window.scrollTo(0,0);render();
+}
+function recPrev(){
+  if(REC.i===0)return;
+  recStop();REC.i--;
+  if(REC.url){URL.revokeObjectURL(REC.url);REC.url=null}
+  window.scrollTo(0,0);render();
+}
+function viewSpeak(id){
+  const l=lesson(id);
+  if(!l)return `<div class="wrap"><p class="empty">الدرس مش موجود</p></div>`;
+  if(REC.id!==id||!REC.words.length)speakStart(id);
+  const w=REC.words[REC.i]||l.vocab[0];
+  const n=REC.words.length;
+  const recd=!!REC.url;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('lesson','${l.id}')">›</button>
+    <div><p class="lsub">${lvlLabel(l.level)} · درس ${l.n}</p><h2 class="ltitle" style="font-size:18px">تدريب النطق</h2></div></div>
+  <p class="small">اسمع الكلمة بالنطق الأصلي، سجّل صوتك، وسمّع نفسك جنبه. المقارنة بأذنك — التطبيق مش بيقيّم نطقك آليًا، ومفيش أي حاجة بتترفع على النت.</p>
+  <div class="bar" style="margin-top:10px"><i style="width:${pct(REC.i+1,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <div class="small center">كلمة ${REC.i+1} من ${n}</div>
+    <div class="big center" style="margin:14px 0 4px;direction:ltr">${esc(w[0])}</div>
+    <div class="center" style="font-size:15px;font-weight:700">${esc(w[1])}</div>
+    ${w[2]?`<div class="small center" style="margin-top:4px">${fmt(w[2])}</div>`:''}
+    <div class="actions" style="margin-top:14px">
+      <button class="btn ghost" onclick="speak('${esc(w[0])}')">${ic('speaker',16)} النطق الأصلي</button>
+    </div>
+    ${REC.err?`<div class="flash" style="margin-top:10px">${esc(REC.err)}</div>`:''}
+    <div class="actions" style="margin-top:10px">
+      ${REC.rec
+        ?`<button class="btn" onclick="recStop()">■ وقف التسجيل</button>`
+        :`<button class="btn gold" onclick="recStart()">● سجّل صوتك</button>`}
+    </div>
+    ${recd?`<div class="card tight" style="margin-top:12px;background:var(--card2)">
+      <div class="rowline"><b>تسجيلك</b><button class="btn sm ghost" onclick="recPlayMine()">${ic('speaker',14)} اسمع نفسك</button></div>
+      <div class="rowline"><b>النطق الأصلي</b><button class="btn sm ghost" onclick="speak('${esc(w[0])}')">${ic('speaker',14)} اسمع الأصلي</button></div>
+      <p class="small" style="margin-top:8px">بص على الفرق: المد الطويل، التشديد، والأصوات اللي مش موجودة في العربي (ch, ü, ö, r).</p>
+    </div>`:''}
+  </div>
+  <div class="actions">
+    <button class="btn ghost" onclick="recPrev()">السابق</button>
+    <button class="btn" onclick="recNext()">الكلمة اللي بعدها</button>
+  </div>
+  <p class="small center" style="margin-top:12px">سجلت ${REC.count} كلمة في الجلسة دي</p>
+  </div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  if(route.v!=='game'&&GMI){clearInterval(GMI);GMI=null;if(GM.on)GM.on=false}
+  applyTheme();
+  const v=route.v;
+  let html='';
+  if(v==='home')html=viewHome();
+  else if(v==='levels')html=viewLevels();
+  else if(v==='level')html=viewLevel(route.id);
+  else if(v==='lesson')html=viewLesson(route.id);
+  else if(v==='review')html=viewReview();
+  else if(v==='quiz')html=viewQuiz(route.id);
+  else if(v==='grammar')html=viewGrammar();
+  else if(v==='verbs')html=viewVerbs();
+  else if(v==='dict')html=viewDict();
+  else if(v==='placement')html=viewPlacement();
+  else if(v==='exams')html=viewExams();
+  else if(v==='tracks')html=viewTracks();
+  else if(v==='more')html=viewMore();
+  else if(v==='reminder')html=viewReminder();
+  else if(v==='stats')html=viewStats();
+  else if(v==='dlg')html=viewDlg(route.id);
+  else if(v==='speak')html=viewSpeak(route.id);
+  else if(v==='write')html=viewWrite(route.id);
+  else if(v==='writelist')html=viewWriteList();
+  else if(v==='game')html=viewGame();
+  else if(v==='achv')html=viewAchv();
+  else if(v==='goal')html=viewGoal();
+  else if(v==='nums')html=viewNums();
+  else if(v==='backup')html=viewBackup();
+  else if(v==='phrases')html=viewPhrases();
+  else if(v==='irregular')html=viewIrregular();
+  else if(v==='plan')html=viewPlan();
+  else if(v==='theme')html=viewTheme();
+  else if(v==='tap')html=viewTap();
+  else if(v==='sounds')html=viewSounds();
+  else if(v==='tips')html=viewTips();
+  else if(v==='roadmap')html=viewRoadmap();
+  else if(v==='about')html=viewAbout();
+  else html=viewHome();
+  $('#main').innerHTML=offlineBar()+html;
+  $('#hdr').innerHTML=header();
+  $('#nav').innerHTML=nav(v);
+}
+parseHash();render();
+setTimeout(checkReminder,1200);
+setInterval(checkReminder,60000);
+setInterval(goalTick,30000);
+let lastEff=effTheme();
+setInterval(function(){
+  const e=effTheme();
+  if(e!==lastEff){lastEff=e;applyTheme();if(tmode()==='auto')render()}
+},60000);

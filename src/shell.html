@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f12">
+<title>Weg · فيج — كورس الألماني من الصفر لـ C2</title>
+<meta name="description" content="كورس ألماني كامل بالعربي: A1 حتى C2، مفردات، قواعد، حوارات، تمارين ومراجعة.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23e03e3e'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>W</text></svg>">
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<div id="splash">
+  <div class="sp-mark"><svg viewBox="0 0 64 64" class="mm" aria-hidden="true"><rect x="1.6" y="1.6" width="60.8" height="60.8" rx="16" fill="#15161b" stroke="#c9a86a" stroke-width="2.6"/><path d="M13 45V21l9 13 9-13v24" fill="none" stroke="#f0d9a8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 45V21l9 13 9-13v24" fill="none" stroke="#f0d9a8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="sp-name">Weg · فيج</div>
+  <div class="sp-sub">كورس الألماني — من الصفر لـ C2</div>
+  <div class="sp-own">ENG/ MOHAMED MAGED<span>مالك ومصمم التطبيق</span></div>
+</div>
+<header id="hdr"></header>
+<main id="main"></main>
+<footer class="foot"><span class="mm-sm"><svg viewBox="0 0 64 64" class="mm" aria-hidden="true"><rect x="1.6" y="1.6" width="60.8" height="60.8" rx="16" fill="#15161b" stroke="#c9a86a" stroke-width="2.6"/><path d="M13 45V21l9 13 9-13v24" fill="none" stroke="#f0d9a8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 45V21l9 13 9-13v24" fill="none" stroke="#f0d9a8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ENG/ <b>MOHAMED MAGED</b></span></footer>
+<div id="nav"></div>
+<div class="toast" id="toast"></div>
+<script>
+const DATA = {{DATA}};
+{{JS}}
+</script>
+<script>
+if(location.search.indexOf('splash=1')>-1){document.getElementById('splash').classList.add('hold')}
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+}
+</script>
+</body>
+</html>
