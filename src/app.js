@@ -784,7 +784,7 @@ function viewExams(){
     <p style="margin-top:6px">${fmt(e.d)}</p>
     <div class="small" style="margin-top:6px">${esc(e.parts)} · ${esc(e.note)}</div>
   </div>`).join('')}
-  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXD.phase='intro';go('exama3')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXF.phase='intro';go('exama4')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXQ.phase='intro';go('exama5')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان C1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
+  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXD.phase='intro';go('exama3')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXF.phase='intro';go('exama4')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXQ.phase='intro';go('exama5')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان C1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXS.phase='intro';go('exama6')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان C2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
   </div>`;
 }
 function viewTracks(){
@@ -828,6 +828,7 @@ function viewMore(){
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
     [ic('cap',20),'نموذج امتحان B2','٢٠ سؤال في ٤ أقسام بعدّاد','exama4'],
     [ic('cap',20),'نموذج امتحان C1','٢٠ سؤال في ٤ أقسام بعدّاد','exama5'],
+    [ic('cap',20),'نموذج امتحان C2','٢٠ سؤال في ٤ أقسام بعدّاد','exama6'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
     [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
@@ -2850,6 +2851,150 @@ function viewExamA5(){
   </div>`;
 }
 
+/* ---------- Goethe C2 model exam (v6.0) ---------- */
+const EXR_RAW=[
+ {k:'hor',t:'الاستماع',d:'اسمع الجملة (دوس على السماعة) واختار الإجابة الصح',items:[
+  {say:'Wenngleich die Studie methodische Schwächen aufweist, liefert sie dennoch aufschlussreiche Erkenntnisse.',q:'إيه تقييم الدراسة؟',o:['ضعيفة منهجيًا لكن مفيدة','ممتازة من كل ناحية','عديمة القيمة','لسه ما اتنشرتش']},
+  {say:'Es bedarf keiner besonderen Gelehrsamkeit, um zu erkennen, dass die Argumentation lückenhaft ist.',q:'المتكلم شايف الحجة إزاي؟',o:['فيها ثغرات واضحة','محكمة','معقدة جدًا','جديدة']},
+  {say:'Man wird dem Autor schwerlich vorwerfen können, er habe die Quellen vernachlässigt.',q:'المقصود إيه؟',o:['صعب نلوم الكاتب على إهمال المصادر','الكاتب أهمل المصادر','مفيش مصادر','المصادر قديمة']},
+  {say:'Die Ergebnisse lassen sich allenfalls bedingt auf andere Länder übertragen.',q:'إمكانية تعميم النتائج؟',o:['محدودة','كاملة','مستحيلة تمامًا','مش معروفة']},
+  {say:'Statt die Ursachen zu beheben, beschränkt man sich darauf, die Symptome zu bekämpfen.',q:'إيه المشكلة في النهج؟',o:['بيعالج الأعراض مش الأسباب','بيتجاهل الأعراض','بيكلف كتير','بياخد وقت طويل']}]},
+ {k:'les',t:'القراءة',d:'اقرا النص واختار الإجابة الصح',items:[
+  {txt:'Der Verfasser plädiert für eine differenzierte Betrachtung, ohne dabei die Komplexität des Sachverhalts zu verharmlosen.',q:'إيه موقف الكاتب؟',o:['نظرة متعمقة من غير تبسيط','رفض الموضوع كله','تأييد مطلق','تجاهل التعقيد']},
+  {txt:'Die Reform stieß auf breite Ablehnung, wiewohl ihre Notwendigkeit weitgehend unbestritten war.',q:'إيه المفارقة؟',o:['الإصلاح ضروري ومع ذلك اترفض','الإصلاح اتقبل بسرعة','الإصلاح مش ضروري','محدش عرف عنه']},
+  {txt:'Es liegt auf der Hand, dass kurzfristige Gewinne nicht auf Kosten der Nachhaltigkeit erzielt werden dürfen.',q:'الفكرة الأساسية؟',o:['الاستدامة قبل المكاسب السريعة','المكاسب السريعة أهم','الاستدامة غالية','مفيش حل']},
+  {txt:'Die These wurde in der Fachwelt kontrovers diskutiert, zumal die Datengrundlage dürftig war.',q:'ليه الجدل؟',o:['البيانات ضعيفة','التمويل كبير','الكاتب مشهور','النشر متأخر']},
+  {txt:'Ungeachtet aller Bedenken wurde das Vorhaben zügig umgesetzt.',q:'اتنفذ المشروع إزاي؟',o:['بسرعة رغم التحفظات','ببطء','اتلغى','اتأجل']}]},
+ {k:'sch',t:'الكتابة',d:'اختار الإجابة الصح لإكمال الجملة',items:[
+  {txt:'Hätte er rechtzeitig reagiert, ___ der Schaden geringer gewesen.',q:'كمّل الجملة',o:['wäre','hätte','würde','ist']},
+  {txt:'Er verhielt sich, als ___ nichts geschehen.',q:'كمّل الجملة',o:['wäre','ist','sei gewesen','hat']},
+  {txt:'Die Bedingungen, unter ___ das Abkommen zustande kam, sind umstritten.',q:'كمّل الجملة',o:['denen','die','welcher','dem']},
+  {txt:'Seine Ausführungen ___ den Eindruck, als wolle er ablenken.',q:'كمّل الجملة',o:['erwecken','erregen','erheben','erziehen']},
+  {txt:'Man kann ihm nicht ___, dass er sich nicht bemüht hätte.',q:'كمّل الجملة',o:['vorwerfen','vorlegen','vorführen','vorbereiten']}]},
+ {k:'spr',t:'الكلام',d:'اختار الرد المناسب',items:[
+  {say:'Wie beurteilen Sie die Tragweite dieser Entscheidung?',q:'اختار الرد المناسب',o:['Ich halte sie für folgenreicher, als man gemeinhin annimmt.','Ich habe sie gestern gesehen.','Sie wohnt in Wien.','Es regnet seit Tagen.']},
+  {say:'Inwiefern ließe sich Ihr Argument empirisch untermauern?',q:'اختار الرد المناسب',o:['Durch längsschnittliche Daten, sofern verfügbar.','Mit dem Zug um acht.','Ich bin sehr müde.','Ja, bitte einen Kaffee.']},
+  {say:'Räumen Sie ein, dass es Gegenargumente gibt?',q:'اختار الرد المناسب',o:['Durchaus, doch sie überzeugen mich nicht.','Nein, ich bin Lehrer.','Das kostet zehn Euro.','Am Wochenende.']},
+  {say:'Was erwidern Sie auf diesen Einwand?',q:'اختار الرد المناسب',o:['Er trifft zu, greift aber zu kurz.','Ich heiße Karim.','Nächsten Monat.','Mit meiner Familie.']},
+  {say:'Würden Sie Ihre Position noch einmal präzisieren?',q:'اختار الرد المناسب',o:['Gern: Mir geht es vor allem um die langfristigen Folgen.','Ich komme aus Kairo.','Das Buch liegt dort.','Heute ist Mittwoch.']}]}
+];
+const EXR=(function(){
+  let n=0;const flat=[];
+  EXR_RAW.forEach(function(s,si){
+    s.items.forEach(function(it,ii){
+      const right=it.o[0];const o=it.o.slice();
+      const pos=(n*3+1)%4;o.splice(0,1);o.splice(pos,0,right);
+      flat.push({s:si,say:it.say||null,txt:it.txt||null,q:it.q,o:o,a:pos,sec:s});n++;
+    });
+  });
+  return flat;
+})();
+const EXR_TIME=3600;
+let EXS={phase:'intro',i:0,ans:[],left:EXR_TIME,pick:null};
+let EXT=null;
+function exrFmt(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function exrStart(){
+  EXS={phase:'run',i:0,ans:[],left:EXR_TIME,pick:null};
+  if(!EXT)EXT=setInterval(exrTick,1000);
+  if(route.v!=='exama6'){go('exama6');return}
+  window.scrollTo(0,0);render();
+}
+function exrTick(){
+  if(route.v!=='exama6'||EXS.phase!=='run')return;
+  EXS.left--;
+  if(EXS.left<=0){EXS.left=0;exrFinish();return}
+  const el=document.getElementById('exrtimer');if(el)el.textContent=exrFmt(EXS.left);
+}
+function exrPick(j){EXS.pick=j;render()}
+function exrNext(){
+  if(EXS.pick===null)return;
+  EXS.ans[EXS.i]=EXS.pick;EXS.pick=null;
+  if(EXS.i+1>=EXR.length){exrFinish();return}
+  EXS.i++;window.scrollTo(0,0);render();
+}
+function exrScore(){
+  const secs=EXR_RAW.map(function(s){return {t:s.t,got:0,n:s.items.length}});
+  const wrong=[];
+  EXR.forEach(function(it,i){
+    if(EXS.ans[i]===it.a)secs[it.s].got++;
+    else wrong.push({it:it,mine:EXS.ans[i]});
+  });
+  const got=secs.reduce(function(a,s){return a+s.got},0);
+  const pass=secs.every(function(s){return s.got/s.n>=0.6});
+  return {secs:secs,got:got,total:EXR.length,pass:pass,wrong:wrong};
+}
+function exrFinish(){
+  EXS.phase='done';
+  const r=exrScore();
+  if(!S.exa)S.exa={};
+  if(S.exa.a6===undefined||r.got>S.exa.a6)S.exa.a6=r.got;
+  S.xp+=r.got;S.lastStudy=today();save();
+  window.scrollTo(0,0);render();
+}
+function exrBox(it){
+  return (it.say?`<div class="center" style="margin:6px 0 10px"><button class="btn ghost" style="width:auto;padding:10px 22px" onclick="speak('${esc(it.say).replace(/'/g,'&#39;')}')">${ic('speaker',18)} اسمع</button></div>`:'')+
+    (it.txt?`<p class="exatxt">${esc(it.txt)}</p>`:'');
+}
+function viewExamA6(){
+  if(EXS.phase==='intro'){
+    const best=S.exa&&S.exa.a6!==undefined?S.exa.a6:null;
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('exams')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نموذج امتحان C2</h2>
+      <p class="lsub">على شكل امتحان Goethe C2 — ٤ أقسام</p></div></div>
+    <div class="card" style="margin-top:12px">
+      ${EXR_RAW.map(function(s){return `<div class="rowline"><b>${s.t}</b><span>${s.items.length} أسئلة</span></div>`}).join('')}
+      <div class="rowline"><b>الوقت</b><span>٦٠ دقيقة</span></div>
+      <div class="rowline"><b>النجاح</b><span>٦٠٪ في كل قسم</span></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best===null?'—':best+' من '+EXR.length}</span></div>
+    </div>
+    <p class="small" style="margin-top:10px">ده نموذج تدريبي مبسّط، مش الامتحان الرسمي. العدّاد بيقف لما تخرج من الشاشة.</p>
+    <button class="btn gold" style="margin-top:12px" onclick="exrStart()">${ic('cap',16)} ابدأ النموذج</button>
+    </div>`;
+  }
+  if(EXS.phase==='done'){
+    const r=exrScore(),p=pct(r.got,r.total);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${r.pass?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(r.pass?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${r.got} من ${r.total}</h2>
+      <p class="small">${r.pass?'نجحت في كل الأقسام':'محتاج تراجع الأقسام اللي تحت ٦٠٪'}</p>
+    </div>
+    <div class="card">
+      ${r.secs.map(function(s){const ok=s.got/s.n>=0.6;return `<div class="rowline"><b>${s.t}</b><span style="color:${ok?'var(--ok)':'#ff9c9c'}">${s.got} من ${s.n} ${ok?'✓':'✗'}</span></div>`}).join('')}
+      <div class="bar" style="margin:10px 0 4px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>الوقت المتبقي</b><span>${exrFmt(EXS.left)}</span></div>
+    </div>
+    ${r.wrong.length?`<p class="small" style="margin:14px 0 4px">${r.wrong.length} إجابة محتاجة مراجعة</p>`+r.wrong.map(function(w){return `<div class="card tight" style="margin-top:8px">
+      <span class="pill">${w.it.sec.t}</span>
+      ${w.it.say?`<p class="exatxt" style="margin-top:8px">${esc(w.it.say)}</p>`:''}${w.it.txt?`<p class="exatxt" style="margin-top:8px">${esc(w.it.txt)}</p>`:''}
+      <p class="small" style="margin-top:6px">${esc(w.it.q)}</p>
+      <div class="rowline" style="margin-top:6px"><b>الصح</b><span style="color:var(--ok)">${esc(w.it.o[w.it.a])}</span></div>
+      <div class="rowline"><b>إجابتك</b><span style="color:#ffb3b3">${w.mine===undefined?'—':esc(w.it.o[w.mine])}</span></div>
+    </div>`}).join(''):''}
+    <button class="btn" style="margin-top:12px" onclick="exrStart()">${ic('refresh',16)} جرّب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="EXS.phase='intro';go('exams')">رجوع للامتحانات</button>
+    </div>`;
+  }
+  const it=EXR[EXS.i],n=EXR.length;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${it.sec.t} · سؤال ${EXS.i+1} من ${n}</p><b style="font-size:15px">نموذج C2</b></div>
+    <span class="pill gold" style="font-size:14px;direction:ltr" id="exrtimer">${exrFmt(EXS.left)}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(EXS.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small">${it.sec.d}</p>
+    ${exrBox(it)}
+    <p style="font-size:15px;margin:8px 0 0;color:var(--ink)">${esc(it.q)}</p>
+    <div style="margin-top:12px">
+      ${it.o.map(function(o,j){return `<button class="qopt ${EXS.pick===j?'sel':''}" onclick="exrPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`}).join('')}
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn" onclick="exrNext()" ${EXS.pick===null?'style="opacity:.45"':''}>${EXS.i+1>=n?'سلّم الامتحان':'السؤال اللي بعده'}</button></div>
+  </div>
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -3257,6 +3402,7 @@ function render(){
   else if(v==='exama3')html=viewExamA3();
   else if(v==='exama4')html=viewExamA4();
   else if(v==='exama5')html=viewExamA5();
+  else if(v==='exama6')html=viewExamA6();
   else if(v==='sounds')html=viewSounds();
   else if(v==='tips')html=viewTips();
   else if(v==='roadmap')html=viewRoadmap();

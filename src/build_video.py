@@ -105,11 +105,11 @@ def wide(base,shot,scale=1.0):
     base.paste(sh,(x+10,y+18),sh)
     base.paste(p,(x,y),p)
 
-SHOTS={k:Image.open(f'vid/{k}.png').convert('RGB') for k in ['home','install','reminder','stats','vocab','listen','dict','review','rvsession','quiz','quizans','quizres','dlg','speak','gram','ex','tracklist','medtracks','govtracks','studytracks','trvtracks','daytracks','instracks','kidtracks','jobtracks','examtracks','fittracks','restracks','cartracks','hobtracks','advtracks','lawtracks','write','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','tablet','exa_q','exb_q','exc_q','exe_q','exh_q']}
+SHOTS={k:Image.open(f'vid/{k}.png').convert('RGB') for k in ['home','install','reminder','stats','vocab','listen','dict','review','rvsession','quiz','quizans','quizres','dlg','speak','gram','ex','tracklist','medtracks','govtracks','studytracks','trvtracks','daytracks','instracks','kidtracks','jobtracks','examtracks','fittracks','restracks','cartracks','hobtracks','advtracks','lawtracks','write','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','tablet','exa_q','exb_q','exc_q','exe_q','exh_q','exr_q']}
 SCENES=[
  ('title',None,'',''),
  ('home','home','كورس ألماني كامل بالعربي','من الصفر للاحتراف'),
- ('tracklist','exh_q','نموذج امتحان المستوى الخامس','٢٠ سؤال في ٤ أقسام بعدّاد ٦٠ دقيقة'),
+ ('tracklist','exr_q','نموذج امتحان المستوى السادس','٢٠ سؤال في ٤ أقسام بعدّاد ٦٠ دقيقة'),
  ('install','install','ثبّته على شاشتك','ويفتح ويشتغل بدون نت'),
  ('reminder','reminder','تذكير يومي بميعادك','ماتكسرش السلسلة'),
  ('stats','stats','إحصائيات أسبوعك','نشاطك يوم بيوم'),
@@ -163,7 +163,7 @@ def render_scene(i,t):
             ('فيج',56,(242,183,5)),
             ('٢٥٠ درس · ٢٥٠٠ كلمة',38,(205,210,220)),
             ('من الصفر للاحتراف',38,(205,210,220)),
-            ('مجاني بالكامل · نسخة ٥٫٩',34,(150,157,170)),
+            ('مجاني بالكامل · نسخة ٦٫٠',34,(150,157,170)),
         ])
     else:
         p=0.0 if dur<=0 else min(1.0,t/dur)
