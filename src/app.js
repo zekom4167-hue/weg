@@ -826,6 +826,7 @@ function viewMore(){
     [ic('book',20),'مفردات أكاديمية','٦٣ كلمة أكاديمية باختبار وأمثلة','acadvocab'],
     [ic('search',20),'بطاقات بالصور','٢٣ كلمة بالصورة والمقال باختبار','piccards'],
     [ic('abc',20),'مدرّب المقالات','der · die · das من كلمات دروسك','artikel'],
+    [ic('abc',20),'مدرّب حروف الجر','٢٤ جملة مع القاعدة','prep'],
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
@@ -3314,6 +3315,79 @@ function viewArtikel(){
   </div>`;
 }
 
+/* ---------- preposition trainer (v6.4) ---------- */
+const PRP=[
+['Ich warte ___ den Bus.',['auf','an','für','bei'],0,'warten auf + Akkusativ','بستنى الأتوبيس'],
+['Er denkt oft ___ seine Familie.',['an','auf','von','über'],0,'denken an + Akkusativ','بيفكر في عيلته'],
+['Wir sprechen ___ das Wetter.',['über','von','an','zu'],0,'sprechen über + Akkusativ','بنتكلم عن الطقس'],
+['Sie interessiert sich ___ Musik.',['für','an','auf','mit'],0,'sich interessieren für','مهتمة بالموسيقى'],
+['Ich freue mich ___ das Wochenende.',['auf','über','an','für'],0,'sich freuen auf (شيء جاي)','مبسوط بانتظار الويك إند'],
+['Er hat Angst ___ dem Hund.',['vor','von','an','bei'],0,'Angst haben vor + Dativ','خايف من الكلب'],
+['Ich komme ___ Ägypten.',['aus','von','nach','bei'],0,'aus + بلد المنشأ','جاي من مصر'],
+['Wir fahren ___ Berlin.',['nach','in','zu','an'],0,'nach + مدينة بدون مقال','رايحين برلين'],
+['Ich gehe ___ Arzt.',['zum','im','am','beim'],0,'zu + Dativ (zum = zu dem)','رايح للدكتور'],
+['Er ist ___ der Arbeit.',['bei','in','an','zu'],0,'bei der Arbeit','في الشغل'],
+['Das Buch liegt ___ dem Tisch.',['auf','in','über','an'],0,'auf + Dativ للسطح','الكتاب على الترابيزة'],
+['Das Bild hängt ___ der Wand.',['an','auf','in','über'],0,'an + Dativ للحيط','الصورة معلقة على الحيط'],
+['Ich fahre ___ dem Zug.',['mit','von','bei','nach'],0,'mit + Dativ للمواصلات','بسافر بالقطار'],
+['Das Geschenk ist ___ dich.',['für','zu','an','bei'],0,'für + Akkusativ','الهدية ليك'],
+['Wir arbeiten ___ Montag bis Freitag.',['von','ab','seit','auf'],0,'von ... bis','من الاثنين للجمعة'],
+['Ich wohne ___ drei Jahren hier.',['seit','vor','für','ab'],0,'seit + Dativ (مدة مستمرة)','ساكن هنا من ٣ سنين'],
+['Der Film beginnt ___ acht Uhr.',['um','in','an','bei'],0,'um + الساعة','الفيلم يبدأ الساعة ٨'],
+['Wir treffen uns ___ Sonntag.',['am','im','um','zu'],0,'am + يوم','هنتقابل يوم الأحد'],
+['Es regnet ___ Winter oft.',['im','am','um','zu'],0,'im + فصل/شهر','بتمطر كتير في الشتا'],
+['Er träumt ___ einem Haus.',['von','an','für','auf'],0,'träumen von','بيحلم ببيت'],
+['Ich bin ___ der Prüfung nervös.',['vor','bei','für','zu'],0,'vor der Prüfung','متوتر قبل الامتحان'],
+['Sie ist verliebt ___ ihn.',['in','an','auf','für'],0,'verliebt in + Akkusativ','بتحبه'],
+['Wir sind ___ dem Ergebnis zufrieden.',['mit','von','über','an'],0,'zufrieden mit','راضيين عن النتيجة'],
+['Er ist stolz ___ seinen Sohn.',['auf','über','für','an'],0,'stolz auf + Akkusativ','فخور بابنه']
+].map(function(r){return {s:r[0],o:r[1],a:r[2],r:r[3],ar:r[4]}});
+let PRPS={mode:'home',qi:0,score:0,pick:null,q:[]};
+function prpStart(){
+  const a=S.prp||(S.prp={best:0,round:0});
+  const n=8,start=(a.round*8)%PRP.length;a.round++;save();
+  PRPS.q=[];
+  for(let i=0;i<n;i++){
+    const it=PRP[(start+i)%PRP.length];const pos=(i*3+start)%4;
+    const wrong=it.o.slice(1);const opts=wrong.slice();opts.splice(pos,0,it.o[0]);
+    PRPS.q.push({s:it.s,o:opts,a:pos,r:it.r,ar:it.ar});
+  }
+  PRPS.mode='quiz';PRPS.qi=0;PRPS.score=0;PRPS.pick=null;render();
+}
+function prpPick(j){if(PRPS.pick!==null)return;PRPS.pick=j;if(j===PRPS.q[PRPS.qi].a){PRPS.score++;S.xp+=2}save();render()}
+function prpNext(){
+  if(PRPS.pick===null)return;
+  if(PRPS.qi+1>=PRPS.q.length){PRPS.mode='res';const a=S.prp;if(PRPS.score>a.best)a.best=PRPS.score;save();render();return}
+  PRPS.qi++;PRPS.pick=null;render();
+}
+function viewPrep(){
+  if(PRPS.mode==='quiz'){
+    const q=PRPS.q[PRPS.qi];
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="PRPS.mode='home';render()">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">حروف الجر</h2><p class="lsub">سؤال ${PRPS.qi+1} من ${PRPS.q.length}</p></div></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct(PRPS.qi,PRPS.q.length)}%"></i></div>
+    <div class="card" style="margin-top:12px"><h3 style="direction:ltr;text-align:center;margin:6px 0 14px;font-size:20px">${esc(q.s)}</h3>
+      ${q.o.map(function(o,j){let cls='qopt';if(PRPS.pick!==null){if(j===q.a)cls+=' ok';else if(j===PRPS.pick)cls+=' bad'}
+        return `<button class="${cls}" onclick="prpPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v" style="direction:ltr">${esc(o)}</span></button>`}).join('')}
+      ${PRPS.pick!==null?`<p class="small" style="margin-top:10px">${esc(q.ar)}</p><p class="small" style="color:var(--gold);direction:ltr;text-align:center">${esc(q.r)}</p>`:''}
+      <div class="actions" style="margin-top:12px"><button class="btn" onclick="prpNext()" ${PRPS.pick===null?'style="opacity:.45"':''}>${PRPS.qi+1>=PRPS.q.length?'شوف النتيجة':'السؤال اللي بعده'}</button></div>
+    </div></div>`;
+  }
+  if(PRPS.mode==='res'){
+    const a=S.prp;
+    return `<div class="wrap"><div class="center" style="padding:24px 0 8px"><div style="color:var(--gold);display:flex;justify-content:center">${ic('target',48)}</div>
+      <h2 style="margin:10px 0 2px">${PRPS.score} من ${PRPS.q.length}</h2><p class="small">أحسن نتيجة: ${a.best} من ${PRPS.q.length}</p></div>
+      <button class="btn" onclick="prpStart()">جولة جديدة</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="PRPS.mode='home';render()">رجوع</button></div>`;
+  }
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">مدرّب حروف الجر</h2><p class="lsub">${PRP.length} جملة مع القاعدة بالعربي</p></div></div>
+  <div class="card" style="margin-top:12px"><p class="small">حروف الجر أصعب حاجة في الألماني. كل جملة بتوريك الحرف الصح والقاعدة وراه.</p></div>
+  <button class="btn gold" style="margin-top:14px" onclick="prpStart()">${ic('target',16)} ابدأ جولة ٨ أسئلة</button></div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -3719,6 +3793,7 @@ function render(){
   else if(v==='acadvocab')html=viewAcadVocab();
   else if(v==='piccards')html=viewPicCards();
   else if(v==='artikel')html=viewArtikel();
+  else if(v==='prep')html=viewPrep();
   else if(v==='exama1')html=viewExamA1();
   else if(v==='exama2')html=viewExamA2();
   else if(v==='exama3')html=viewExamA3();
