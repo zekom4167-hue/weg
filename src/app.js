@@ -824,6 +824,7 @@ function viewMore(){
     [ic('search',20),'ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة','tap'],
     [ic('target',20),'تحدي يومي','٨ أسئلة كل يوم وسلسلة','daily'],
     [ic('book',20),'مفردات أكاديمية','٦٣ كلمة أكاديمية باختبار وأمثلة','acadvocab'],
+    [ic('search',20),'بطاقات بالصور','٢٣ كلمة بالصورة والمقال باختبار','piccards'],
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
@@ -3143,6 +3144,97 @@ function viewAcadVocab(){
   </div>`;
 }
 
+/* ---------- Picture flashcards (v6.2) ---------- */
+const PIC_SVG={
+haus:'<path d="M8 30 32 10l24 20"/><path d="M14 27v26h36V27"/><path d="M27 53V38h10v15"/>',
+baum:'<circle cx="32" cy="24" r="16"/><path d="M32 40v16M26 56h12"/>',
+sonne:'<circle cx="32" cy="32" r="10"/><path d="M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M13 51l6-6M45 19l6-6"/>',
+mond:'<path d="M42 10a22 22 0 1 0 12 30A18 18 0 0 1 42 10z"/>',
+stern:'<path d="M32 7l7 17 18 2-14 12 5 18-16-10-16 10 5-18L7 26l18-2z"/>',
+auto:'<path d="M6 40v-8l8-3 8-10h20l8 10 8 3v8z"/><circle cx="19" cy="42" r="5"/><circle cx="46" cy="42" r="5"/>',
+buch:'<path d="M32 14C26 10 16 10 8 12v38c8-2 18-2 24 2 6-4 16-4 24-2V12c-8-2-18-2-24 2z"/><path d="M32 14v38"/>',
+herz:'<path d="M32 54C8 38 8 16 21 14c6-1 10 3 11 7 1-4 5-8 11-7 13 2 13 24-11 40z"/>',
+blume:'<circle cx="32" cy="22" r="6"/><circle cx="32" cy="9" r="5"/><circle cx="32" cy="35" r="5"/><circle cx="19" cy="22" r="5"/><circle cx="45" cy="22" r="5"/><path d="M32 40v18M32 50c-6-6-12-4-14-2M32 48c6-6 12-4 14-2"/>',
+apfel:'<path d="M32 22c-6-6-20-4-20 12 0 12 8 22 14 22 3 0 4-1 6-1s3 1 6 1c6 0 14-10 14-22 0-16-14-18-20-12z"/><path d="M32 22c0-6 2-10 6-13"/>',
+uhr:'<circle cx="32" cy="32" r="23"/><path d="M32 17v16l10 6"/>',
+schluessel:'<circle cx="19" cy="32" r="10"/><path d="M29 32h28M48 32v9M56 32v7"/>',
+tasse:'<path d="M12 22h32v18c0 8-6 14-16 14s-16-6-16-14z"/><path d="M44 27h5c5 0 5 11 0 11h-5"/><path d="M22 10c-3 3 3 5 0 8M31 10c-3 3 3 5 0 8"/>',
+fisch:'<path d="M6 32c10-16 28-16 38 0-10 16-28 16-38 0z"/><path d="M44 32l14-10v20z"/><circle cx="19" cy="29" r="2"/>',
+berg:'<path d="M4 54 24 18l12 20 8-12 16 28z"/><path d="M19 28l5 5 5-5"/>',
+wolke:'<path d="M18 46c-8 0-12-5-12-10 0-6 5-10 11-10 2-8 9-12 17-12 9 0 16 6 17 14 6 0 11 4 11 9 0 5-4 9-10 9z"/>',
+fahrrad:'<circle cx="14" cy="42" r="10"/><circle cx="50" cy="42" r="10"/><path d="M14 42l12-20h18l6 20M26 22l10 20h-22M22 16h8M44 22l-3-6h6"/>',
+tisch:'<path d="M8 20h48M14 20v34M50 20v34"/>',
+stuhl:'<path d="M18 8v46M18 32h26v22M44 32v22M18 32V8"/>',
+brot:'<path d="M8 36c0-12 10-20 24-20s24 8 24 20v14H8z"/><path d="M22 28l4 6M34 26l4 6M44 30l3 5"/>',
+lampe:'<path d="M18 30 26 10h12l8 20z"/><path d="M32 30v22M22 54h20"/>',
+telefon:'<rect x="18" y="6" width="28" height="52" rx="5"/><path d="M28 50h8"/>',
+schiff:'<path d="M6 38h52l-8 14H14z"/><path d="M32 8v30M32 10l16 18H32M32 14 18 28h14"/>'
+};
+const PIC=[
+['haus','das','Haus','بيت'],['baum','der','Baum','شجرة'],['sonne','die','Sonne','شمس'],['mond','der','Mond','قمر'],
+['stern','der','Stern','نجمة'],['auto','das','Auto','عربية'],['buch','das','Buch','كتاب'],['herz','das','Herz','قلب'],
+['blume','die','Blume','وردة'],['apfel','der','Apfel','تفاحة'],['uhr','die','Uhr','ساعة'],['schluessel','der','Schlüssel','مفتاح'],
+['tasse','die','Tasse','فنجان'],['fisch','der','Fisch','سمكة'],['berg','der','Berg','جبل'],['wolke','die','Wolke','سحابة'],
+['fahrrad','das','Fahrrad','عجلة'],['tisch','der','Tisch','ترابيزة'],['stuhl','der','Stuhl','كرسي'],['brot','das','Brot','عيش'],
+['lampe','die','Lampe','لمبة'],['telefon','das','Telefon','تليفون'],['schiff','das','Schiff','مركب']
+].map(function(r){return {k:r[0],art:r[1],de:r[2],ar:r[3]}});
+let PICS={mode:'grid',open:-1,qi:0,score:0,pick:null,q:[]};
+function picSvg(k,sz){return `<svg viewBox="0 0 64 64" width="${sz}" height="${sz}" fill="none" stroke="var(--gold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${PIC_SVG[k]}</svg>`}
+function picOpen(i){PICS.open=PICS.open===i?-1:i;render()}
+function picQuizStart(){
+  const a=S.pic||(S.pic={best:0,round:0});
+  const start=(a.round*8)%PIC.length;a.round++;save();
+  PICS.q=[];
+  for(let n=0;n<8;n++){
+    const i=(start+n)%PIC.length;const opts=[i];let s=(i*5+n*7+3)%PIC.length;
+    while(opts.length<4){s=(s+3)%PIC.length;if(opts.indexOf(s)<0)opts.push(s)}
+    const pos=(n*3+i)%4;opts.splice(0,1);opts.splice(pos,0,i);
+    PICS.q.push({w:i,o:opts,a:pos});
+  }
+  PICS.mode='quiz';PICS.qi=0;PICS.score=0;PICS.pick=null;render();
+}
+function picPick(j){if(PICS.pick!==null)return;PICS.pick=j;if(j===PICS.q[PICS.qi].a){PICS.score++;S.xp+=2;save()}render()}
+function picNext(){
+  if(PICS.pick===null)return;
+  if(PICS.qi+1>=PICS.q.length){PICS.mode='res';const a=S.pic;if(PICS.score>a.best)a.best=PICS.score;save();render();return}
+  PICS.qi++;PICS.pick=null;render();
+}
+function viewPicCards(){
+  if(PICS.mode==='quiz'){
+    const q=PICS.q[PICS.qi],w=PIC[q.w];
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="PICS.mode='grid';render()">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">إيه الكلمة؟</h2><p class="lsub">سؤال ${PICS.qi+1} من ${PICS.q.length}</p></div></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct(PICS.qi,PICS.q.length)}%"></i></div>
+    <div class="card" style="margin-top:12px"><div style="display:flex;justify-content:center;padding:6px 0 12px">${picSvg(w.k,110)}</div>
+      ${q.o.map(function(oi,j){let cls='qopt';if(PICS.pick!==null){if(j===q.a)cls+=' ok';else if(j===PICS.pick)cls+=' bad'}
+        return `<button class="${cls}" onclick="picPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v" style="direction:ltr">${esc(PIC[oi].art+' '+PIC[oi].de)}</span></button>`}).join('')}
+      <div class="actions" style="margin-top:12px"><button class="btn" onclick="picNext()" ${PICS.pick===null?'style="opacity:.45"':''}>${PICS.qi+1>=PICS.q.length?'شوف النتيجة':'السؤال اللي بعده'}</button></div>
+    </div></div>`;
+  }
+  if(PICS.mode==='res'){
+    const a=S.pic;
+    return `<div class="wrap"><div class="center" style="padding:24px 0 8px"><div style="color:var(--gold);display:flex;justify-content:center">${ic('target',48)}</div>
+      <h2 style="margin:10px 0 2px">${PICS.score} من ${PICS.q.length}</h2><p class="small">أحسن نتيجة: ${a.best} من ${PICS.q.length}</p></div>
+      <button class="btn" onclick="picQuizStart()">اختبار جديد</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="PICS.mode='grid';render()">رجوع للبطاقات</button></div>`;
+  }
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">بطاقات بالصور</h2><p class="lsub">${PIC.length} كلمة بالصورة والمقال</p></div></div>
+  <button class="btn gold" style="margin-top:12px" onclick="picQuizStart()">${ic('target',16)} ابدأ اختبار ٨ أسئلة</button>
+  <p class="small" style="margin:12px 0 6px">دوس على أي بطاقة تشوف الكلمة</p>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-items:start">
+  ${PIC.map(function(w,i){const o=PICS.open===i;
+    return `<div class="card tight" onclick="picOpen(${i})" style="text-align:center;cursor:pointer;margin:0;padding:12px 8px">
+      <div style="display:flex;justify-content:center">${picSvg(w.k,72)}</div>
+      ${o?`<b style="direction:ltr;display:block;margin-top:6px;font-size:16px">${esc(w.art+' '+w.de)}</b><span class="small">${esc(w.ar)}</span>
+        <div style="margin-top:6px"><button class="btn ghost" style="padding:6px 10px;width:auto" onclick="event.stopPropagation();speak('${esc(w.art+' '+w.de)}',0.85)">${ic('speaker',16)}</button></div>`
+        :`<span class="small" style="display:block;margin-top:8px">؟</span>`}
+    </div>`}).join('')}
+  </div></div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -3546,6 +3638,7 @@ function render(){
   else if(v==='tap')html=viewTap();
   else if(v==='daily')html=viewDaily();
   else if(v==='acadvocab')html=viewAcadVocab();
+  else if(v==='piccards')html=viewPicCards();
   else if(v==='exama1')html=viewExamA1();
   else if(v==='exama2')html=viewExamA2();
   else if(v==='exama3')html=viewExamA3();
