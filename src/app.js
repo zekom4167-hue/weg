@@ -823,6 +823,7 @@ function viewMore(){
     [ic('sun',20),'المظهر','داكن · فاتح · تلقائي','theme'],
     [ic('search',20),'ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة','tap'],
     [ic('target',20),'تحدي يومي','٨ أسئلة كل يوم وسلسلة','daily'],
+    [ic('book',20),'مفردات أكاديمية','٦٣ كلمة أكاديمية باختبار وأمثلة','acadvocab'],
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
@@ -2995,6 +2996,153 @@ function viewExamA6(){
   </div>`;
 }
 
+/* ---------- Academic vocabulary (v6.1) ---------- */
+const ACV_RAW=[
+'der|Ansatz|منهج / مدخل|Der Autor wählt einen neuen Ansatz.',
+'die|Annahme|افتراض|Diese Annahme ist nicht belegt.',
+'die|Aussage|تصريح / عبارة|Die Aussage der Studie ist eindeutig.',
+'die|Bedeutung|أهمية / معنى|Die Bedeutung dieses Themas wächst.',
+'der|Beleg|دليل / مستند|Für diese These fehlt ein Beleg.',
+'der|Beitrag|مساهمة|Sie leistet einen wichtigen Beitrag.',
+'der|Bereich|مجال|In diesem Bereich gibt es viel Forschung.',
+'die|Bewertung|تقييم|Die Bewertung erfolgt nach klaren Kriterien.',
+'der|Einfluss|تأثير|Der Einfluss der Medien ist groß.',
+'die|Entwicklung|تطوّر|Die Entwicklung verläuft sehr schnell.',
+'das|Ergebnis|نتيجة|Das Ergebnis überrascht viele Forscher.',
+'die|Erkenntnis|معرفة / استنتاج|Die Studie liefert neue Erkenntnisse.',
+'der|Faktor|عامل|Zeit ist ein wichtiger Faktor.',
+'die|Folge|عاقبة / نتيجة لاحقة|Die Folgen sind noch unklar.',
+'die|Forschung|بحث علمي|Die Forschung wird vom Staat gefördert.',
+'die|Frage|سؤال / قضية|Die Frage bleibt offen.',
+'die|Funktion|وظيفة|Welche Funktion hat dieses Gesetz?',
+'die|Gesellschaft|مجتمع|Die Gesellschaft verändert sich.',
+'der|Grund|سبب|Es gibt mehrere Gründe dafür.',
+'die|Grundlage|أساس|Die Daten sind die Grundlage der Analyse.',
+'die|Hypothese|فرضية|Die Hypothese wurde bestätigt.',
+'die|Information|معلومة|Wir brauchen mehr Informationen.',
+'der|Inhalt|محتوى|Der Inhalt des Textes ist komplex.',
+'die|Kritik|نقد|Die Kritik an der Methode ist berechtigt.',
+'die|Lösung|حل|Eine einfache Lösung gibt es nicht.',
+'die|Maßnahme|إجراء|Die Regierung beschließt neue Maßnahmen.',
+'die|Methode|طريقة / منهجية|Die Methode ist weit verbreitet.',
+'das|Merkmal|سمة / خاصية|Ein typisches Merkmal ist die Vielfalt.',
+'das|Modell|نموذج|Das Modell erklärt das Verhalten.',
+'der|Nachweis|إثبات|Ein Nachweis ist schwer zu erbringen.',
+'der|Nutzen|فائدة|Der Nutzen ist größer als die Kosten.',
+'das|Phänomen|ظاهرة|Das Phänomen ist weltweit bekannt.',
+'das|Problem|مشكلة|Das Problem betrifft viele Menschen.',
+'der|Prozess|عملية|Der Prozess dauert mehrere Monate.',
+'die|Quelle|مصدر|Jede Quelle muss angegeben werden.',
+'die|Rolle|دور|Die Rolle der Familie ist wichtig.',
+'die|Studie|دراسة|Die Studie umfasst tausend Personen.',
+'die|Theorie|نظرية|Die Theorie wurde widerlegt.',
+'die|These|أطروحة / ادّعاء|Er stellt eine mutige These auf.',
+'die|Ursache|سبب جذري|Die Ursache ist bis heute unbekannt.',
+'die|Veränderung|تغيّر|Die Veränderung ist deutlich sichtbar.',
+'der|Vergleich|مقارنة|Im Vergleich zu früher ist es besser.',
+'der|Verlauf|مسار / سير|Im Verlauf der Studie änderte sich viel.',
+'der|Vorteil|ميزة|Der größte Vorteil ist die Zeitersparnis.',
+'der|Nachteil|عيب|Ein Nachteil sind die hohen Kosten.',
+'die|Voraussetzung|شرط مسبق|Gute Kenntnisse sind eine Voraussetzung.',
+'der|Zusammenhang|علاقة / سياق|Es besteht ein Zusammenhang zwischen beiden.',
+'der|Zweck|غرض|Der Zweck der Übung ist klar.',
+'das|Ziel|هدف|Unser Ziel ist eine bessere Qualität.',
+'-|analysieren|يحلّل|Wir analysieren die Daten genau.',
+'-|bestätigen|يؤكّد|Die Ergebnisse bestätigen die Annahme.',
+'-|beweisen|يُثبت|Das lässt sich leicht beweisen.',
+'-|darstellen|يعرض / يمثّل|Die Grafik stellt die Entwicklung dar.',
+'-|entwickeln|يطوّر|Man entwickelt ein neues Verfahren.',
+'-|erklären|يشرح|Die Forscherin erklärt den Zusammenhang.',
+'-|untersuchen|يفحص / يبحث|Man untersucht die Ursachen.',
+'-|vergleichen|يقارن|Wir vergleichen beide Ergebnisse.',
+'-|verbessern|يحسّن|Man will die Methode verbessern.',
+'-|zusammenfassen|يلخّص|Bitte fasse den Text kurz zusammen.',
+'-|berücksichtigen|يأخذ في الاعتبار|Das muss man berücksichtigen.',
+'-|beeinflussen|يؤثّر في|Das Wetter beeinflusst die Stimmung.',
+'-|fördern|يدعم / يشجّع|Der Staat fördert die Forschung.',
+'-|erheblich|ملحوظ / كبير|Der Unterschied ist erheblich.'
+];
+const ACV=ACV_RAW.map(function(r){const p=r.split('|');return {art:p[0]==='-'?'':p[0],de:p[1],ar:p[2],ex:p[3]}});
+let ACVS={mode:'list',open:-1,qi:0,score:0,pick:null,q:[]};
+function acvKnown(){if(!S.acv)S.acv={known:{},best:0};return S.acv}
+function acvLabel(w){return (w.art?w.art+' ':'')+w.de}
+function acvToggle(i){ACVS.open=ACVS.open===i?-1:i;render()}
+function acvMark(i){const a=acvKnown();if(a.known[i])delete a.known[i];else{a.known[i]=1;S.xp+=1}save();render()}
+function acvQuizStart(){
+  const a=acvKnown();
+  const ids=ACV.map(function(w,i){return i});
+  const unk=ids.filter(function(i){return !a.known[i]});
+  const pool=(unk.length>=10?unk:ids);
+  const start=(a.round||0)*10%pool.length;
+  const pick=[];for(let k=0;k<10;k++)pick.push(pool[(start+k)%pool.length]);
+  a.round=(a.round||0)+1;save();
+  ACVS.q=pick.map(function(i,n){
+    const opts=[i];let s=(i*7+n*3+1)%ACV.length,g=0;
+    while(opts.length<4&&g<200){s=(s+11)%ACV.length;g++;if(opts.indexOf(s)<0&&ACV[s].art===ACV[i].art)opts.push(s)}
+    while(opts.length<4){s=(s+1)%ACV.length;if(opts.indexOf(s)<0)opts.push(s)}
+    const pos=(n*3+i)%4;opts.splice(0,1);opts.splice(pos,0,i);
+    return {w:i,o:opts,a:pos};
+  });
+  ACVS.mode='quiz';ACVS.qi=0;ACVS.score=0;ACVS.pick=null;
+  if(route.v!=='acadvocab'){go('acadvocab');return}
+  render();
+}
+function acvPick(j){if(ACVS.pick!==null)return;ACVS.pick=j;if(j===ACVS.q[ACVS.qi].a){ACVS.score++;S.xp+=2;save()}render()}
+function acvNext(){
+  if(ACVS.pick===null)return;
+  if(ACVS.qi+1>=ACVS.q.length){ACVS.mode='res';const a=acvKnown();if(ACVS.score>(a.best||0))a.best=ACVS.score;save();render();return}
+  ACVS.qi++;ACVS.pick=null;window.scrollTo(0,0);render();
+}
+function viewAcadVocab(){
+  const a=acvKnown(),n=ACV.length,kc=Object.keys(a.known).length;
+  if(ACVS.mode==='quiz'){
+    const q=ACVS.q[ACVS.qi],w=ACV[q.w];
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="ACVS.mode='list';render()">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">اختبار المفردات</h2><p class="lsub">سؤال ${ACVS.qi+1} من ${q?ACVS.q.length:0}</p></div></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct(ACVS.qi,ACVS.q.length)}%"></i></div>
+    <div class="card" style="margin-top:12px">
+      <p class="small">إيه معنى الكلمة دي؟</p>
+      <p class="exatxt" style="font-size:20px;text-align:center">${esc(acvLabel(w))}</p>
+      <div style="margin-top:12px">
+      ${q.o.map(function(oi,j){
+        let cls='qopt';
+        if(ACVS.pick!==null){if(j===q.a)cls+=' ok';else if(j===ACVS.pick)cls+=' bad'}
+        return `<button class="${cls}" onclick="acvPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(ACV[oi].ar)}</span></button>`}).join('')}
+      </div>
+      ${ACVS.pick!==null?`<p class="small" style="margin-top:10px;direction:ltr;text-align:left">${esc(w.ex)}</p>`:''}
+      <div class="actions" style="margin-top:12px"><button class="btn" onclick="acvNext()" ${ACVS.pick===null?'style="opacity:.45"':''}>${ACVS.qi+1>=ACVS.q.length?'شوف النتيجة':'السؤال اللي بعده'}</button></div>
+    </div></div>`;
+  }
+  if(ACVS.mode==='res'){
+    return `<div class="wrap"><div class="center" style="padding:24px 0 8px">
+      <div style="color:var(--gold);display:flex;justify-content:center">${ic('target',48)}</div>
+      <h2 style="margin:10px 0 2px">${ACVS.score} من ${ACVS.q.length}</h2>
+      <p class="small">أحسن نتيجة: ${a.best} من ${ACVS.q.length}</p></div>
+      <button class="btn" onclick="acvQuizStart()">اختبار جديد</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="ACVS.mode='list';render()">رجوع للقائمة</button></div>`;
+  }
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">مفردات أكاديمية</h2><p class="lsub">${n} كلمة للمستوى B2 وC1</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div class="rowline"><b>الكلمات اللي حفظتها</b><span>${kc} من ${n}</span></div>
+    <div class="bar" style="margin:10px 0 4px"><i style="width:${pct(kc,n)}%"></i></div>
+  </div>
+  <button class="btn gold" style="margin-top:12px" onclick="acvQuizStart()">${ic('target',16)} ابدأ اختبار ١٠ أسئلة</button>
+  <p class="small" style="margin:12px 0 4px">دوس على الكلمة تشوف المثال، وعلّم اللي حفظته</p>
+  ${ACV.map(function(w,i){
+    const open=ACVS.open===i,k=a.known[i];
+    return `<div class="card tight" style="margin-top:8px;${k?'border-color:var(--ok)':''}">
+      <div onclick="acvToggle(${i})" style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer">
+        <b style="direction:ltr;font-size:16px">${esc(acvLabel(w))}</b><span class="small">${esc(w.ar)}</span></div>
+      ${open?`<p class="exatxt" style="margin-top:8px">${esc(w.ex)}</p>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" style="flex:1;padding:9px" onclick="speak('${esc(w.de).replace(/'/g,'&#39;')}',0.85)">${ic('speaker',16)} اسمع</button>
+        <button class="btn ${k?'ghost':''}" style="flex:1;padding:9px" onclick="acvMark(${i})">${k?'شيل العلامة':'حفظتها'}</button></div>`:''}
+    </div>`}).join('')}
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -3397,6 +3545,7 @@ function render(){
   else if(v==='theme')html=viewTheme();
   else if(v==='tap')html=viewTap();
   else if(v==='daily')html=viewDaily();
+  else if(v==='acadvocab')html=viewAcadVocab();
   else if(v==='exama1')html=viewExamA1();
   else if(v==='exama2')html=viewExamA2();
   else if(v==='exama3')html=viewExamA3();

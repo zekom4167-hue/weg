@@ -344,3 +344,5 @@ input[type=time]{background:var(--card2);border:1px solid var(--line);color:var(
 .exatxt{direction:ltr;text-align:left;font-size:16px;font-weight:700;color:var(--ink);line-height:1.6;margin:8px 0 0;
   background:var(--card2);border-radius:12px;padding:10px 12px;word-break:break-word}
 .qopt.sel{border-color:var(--gold);background:rgba(201,168,106,.14)}
+
+.qopt.ok{border-color:rgba(46,204,113,.6);background:rgba(46,204,113,.12)}
