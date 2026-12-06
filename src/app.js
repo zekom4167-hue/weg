@@ -784,7 +784,7 @@ function viewExams(){
     <p style="margin-top:6px">${fmt(e.d)}</p>
     <div class="small" style="margin-top:6px">${esc(e.parts)} · ${esc(e.note)}</div>
   </div>`).join('')}
-  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXD.phase='intro';go('exama3')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXF.phase='intro';go('exama4')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
+  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXD.phase='intro';go('exama3')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXF.phase='intro';go('exama4')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXQ.phase='intro';go('exama5')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان C1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
   </div>`;
 }
 function viewTracks(){
@@ -827,6 +827,7 @@ function viewMore(){
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
     [ic('cap',20),'نموذج امتحان B2','٢٠ سؤال في ٤ أقسام بعدّاد','exama4'],
+    [ic('cap',20),'نموذج امتحان C1','٢٠ سؤال في ٤ أقسام بعدّاد','exama5'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
     [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
@@ -2705,6 +2706,150 @@ function viewExamA4(){
   </div>`;
 }
 
+/* ---------- Goethe C1 model exam (v5.9) ---------- */
+const EXH_RAW=[
+ {k:'hor',t:'الاستماع',d:'اسمع الجملة (دوس على السماعة) واختار الإجابة الصح',items:[
+  {say:'Die Regierung sah sich gezwungen, die Maßnahmen zu lockern, da der Widerstand in der Bevölkerung stetig wuchs.',q:'ليه خففت الحكومة الإجراءات؟',o:['المعارضة الشعبية زادت','الاقتصاد اتحسن','الانتخابات قربت','المحاكم رفضت']},
+  {say:'Der Autor stellt die These auf, dass technischer Fortschritt nicht zwangsläufig zu mehr Lebensqualität führt.',q:'إيه رأي الكاتب؟',o:['التقدم التقني مش دايمًا بيحسّن الحياة','التقنية دايمًا أحسن','التقنية خطر','مفيش علاقة خالص']},
+  {say:'Hätte man die Warnungen ernst genommen, wäre das Unglück vermeidbar gewesen.',q:'المقصود إيه؟',o:['التحذيرات اتجاهلت والحادث كان ممكن يتفادى','الحادث مكانش متوقع','التحذيرات اتنفذت','الحادث مش خطير']},
+  {say:'Die Verhandlungen scheiterten letztlich an unterschiedlichen Auffassungen über die Finanzierung.',q:'ليه فشلت المفاوضات؟',o:['اختلاف على التمويل','وقت قليل','المكان','المترجمين']},
+  {say:'Je mehr man sich mit dem Thema beschäftigt, desto komplexer erscheint es.',q:'الجملة بتقول إيه؟',o:['كل ما تتعمق الموضوع بيبان أعقد','الموضوع بسيط','الموضوع ممل','محدش مهتم']}]},
+ {k:'les',t:'القراءة',d:'اقرا النص واختار الإجابة الصح',items:[
+  {txt:'Die Befürworter des Gesetzes argumentieren, es schütze Verbraucher, während Kritiker eine übermäßige Bürokratie befürchten.',q:'إيه تخوف المنتقدين؟',o:['بيروقراطية زيادة','أسعار أعلى','بطالة','تلوث']},
+  {txt:'Entgegen den Erwartungen der Experten blieb die Arbeitslosigkeit im vergangenen Quartal stabil.',q:'إيه اللي حصل للبطالة؟',o:['فضلت ثابتة','زادت','قلّت بشدة','اختفت']},
+  {txt:'Der Roman gilt als Meilenstein der Nachkriegsliteratur, obwohl er zunächst kaum Beachtung fand.',q:'اتقبل الرواية إزاي في الأول؟',o:['محدش اهتم بيها','اتحبت جدًا','اتمنعت','اتباعت كتير']},
+  {txt:'Sofern keine Einwände vorliegen, gilt der Vertrag als verlängert.',q:'امتى العقد يتجدد؟',o:['لو مفيش اعتراض','لو اتدفع مبلغ','كل سنة بالضرورة','لو وقّع الطرفين من جديد']},
+  {txt:'Die Studie räumt ein, dass die Stichprobe nicht repräsentativ ist.',q:'الدراسة بتعترف بإيه؟',o:['العينة مش ممثلة','النتائج خاطئة','التمويل ناقص','الوقت ضيق']}]},
+ {k:'sch',t:'الكتابة',d:'اختار الإجابة الصح لإكمال الجملة',items:[
+  {txt:'Er behauptet, den Bericht nie ___ zu haben.',q:'كمّل الجملة',o:['gelesen','lesen','las','gelest']},
+  {txt:'Die Frage, ___ sich viele Wissenschaftler beschäftigen, ist noch offen.',q:'كمّل الجملة',o:['mit der','der','den','mit dem']},
+  {txt:'___ der hohen Kosten wurde das Projekt fortgesetzt.',q:'كمّل الجملة',o:['Trotz','Wegen','Während','Seit']},
+  {txt:'Es wird erwartet, dass die Preise weiter ___.',q:'كمّل الجملة',o:['steigen','gestiegen','stiegen sind','steigt']},
+  {txt:'Das Gutachten, ___ Ergebnisse überraschten, wurde veröffentlicht.',q:'كمّل الجملة',o:['dessen','deren','das','dem']}]},
+ {k:'spr',t:'الكلام',d:'اختار الرد المناسب',items:[
+  {say:'Wie ließe sich dieses Problem Ihrer Meinung nach nachhaltig lösen?',q:'اختار الرد المناسب',o:['Meiner Ansicht nach braucht es langfristige Investitionen.','Ich wohne seit drei Jahren hier.','Das war gestern.','Ich trinke Tee.']},
+  {say:'Würden Sie sagen, dass die Vorteile die Nachteile überwiegen?',q:'اختار الرد المناسب',o:['Im Großen und Ganzen ja, allerdings gibt es Ausnahmen.','Ich habe zwei Katzen.','Am Bahnhof.','Es ist kalt.']},
+  {say:'Könnten Sie Ihren Standpunkt noch etwas ausführen?',q:'اختار الرد المناسب',o:['Gern, ich möchte das anhand eines Beispiels erläutern.','Ich bin Student.','Nein, danke, ich habe Hunger.','Mit dem Auto.']},
+  {say:'Inwieweit hat sich Ihre Einstellung dazu verändert?',q:'اختار الرد المناسب',o:['Ich sehe es inzwischen deutlich kritischer.','Ich komme aus Ägypten.','Um acht Uhr.','Das kostet viel.']},
+  {say:'Was spricht Ihrer Ansicht nach gegen diesen Plan?',q:'اختار الرد المناسب',o:['Vor allem die hohen Kosten.','Mein Name ist Ali.','Nächste Woche.','Ich bin müde.']}]}
+];
+const EXH=(function(){
+  let n=0;const flat=[];
+  EXH_RAW.forEach(function(s,si){
+    s.items.forEach(function(it,ii){
+      const right=it.o[0];const o=it.o.slice();
+      const pos=(n*3+1)%4;o.splice(0,1);o.splice(pos,0,right);
+      flat.push({s:si,say:it.say||null,txt:it.txt||null,q:it.q,o:o,a:pos,sec:s});n++;
+    });
+  });
+  return flat;
+})();
+const EXH_TIME=3600;
+let EXQ={phase:'intro',i:0,ans:[],left:EXH_TIME,pick:null};
+let EXL=null;
+function exhFmt(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function exhStart(){
+  EXQ={phase:'run',i:0,ans:[],left:EXH_TIME,pick:null};
+  if(!EXL)EXL=setInterval(exhTick,1000);
+  if(route.v!=='exama5'){go('exama5');return}
+  window.scrollTo(0,0);render();
+}
+function exhTick(){
+  if(route.v!=='exama5'||EXQ.phase!=='run')return;
+  EXQ.left--;
+  if(EXQ.left<=0){EXQ.left=0;exhFinish();return}
+  const el=document.getElementById('exhtimer');if(el)el.textContent=exhFmt(EXQ.left);
+}
+function exhPick(j){EXQ.pick=j;render()}
+function exhNext(){
+  if(EXQ.pick===null)return;
+  EXQ.ans[EXQ.i]=EXQ.pick;EXQ.pick=null;
+  if(EXQ.i+1>=EXH.length){exhFinish();return}
+  EXQ.i++;window.scrollTo(0,0);render();
+}
+function exhScore(){
+  const secs=EXH_RAW.map(function(s){return {t:s.t,got:0,n:s.items.length}});
+  const wrong=[];
+  EXH.forEach(function(it,i){
+    if(EXQ.ans[i]===it.a)secs[it.s].got++;
+    else wrong.push({it:it,mine:EXQ.ans[i]});
+  });
+  const got=secs.reduce(function(a,s){return a+s.got},0);
+  const pass=secs.every(function(s){return s.got/s.n>=0.6});
+  return {secs:secs,got:got,total:EXH.length,pass:pass,wrong:wrong};
+}
+function exhFinish(){
+  EXQ.phase='done';
+  const r=exhScore();
+  if(!S.exa)S.exa={};
+  if(S.exa.a5===undefined||r.got>S.exa.a5)S.exa.a5=r.got;
+  S.xp+=r.got;S.lastStudy=today();save();
+  window.scrollTo(0,0);render();
+}
+function exhBox(it){
+  return (it.say?`<div class="center" style="margin:6px 0 10px"><button class="btn ghost" style="width:auto;padding:10px 22px" onclick="speak('${esc(it.say).replace(/'/g,'&#39;')}')">${ic('speaker',18)} اسمع</button></div>`:'')+
+    (it.txt?`<p class="exatxt">${esc(it.txt)}</p>`:'');
+}
+function viewExamA5(){
+  if(EXQ.phase==='intro'){
+    const best=S.exa&&S.exa.a5!==undefined?S.exa.a5:null;
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('exams')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نموذج امتحان C1</h2>
+      <p class="lsub">على شكل امتحان Goethe C1 — ٤ أقسام</p></div></div>
+    <div class="card" style="margin-top:12px">
+      ${EXH_RAW.map(function(s){return `<div class="rowline"><b>${s.t}</b><span>${s.items.length} أسئلة</span></div>`}).join('')}
+      <div class="rowline"><b>الوقت</b><span>٦٠ دقيقة</span></div>
+      <div class="rowline"><b>النجاح</b><span>٦٠٪ في كل قسم</span></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best===null?'—':best+' من '+EXH.length}</span></div>
+    </div>
+    <p class="small" style="margin-top:10px">ده نموذج تدريبي مبسّط، مش الامتحان الرسمي. العدّاد بيقف لما تخرج من الشاشة.</p>
+    <button class="btn gold" style="margin-top:12px" onclick="exhStart()">${ic('cap',16)} ابدأ النموذج</button>
+    </div>`;
+  }
+  if(EXQ.phase==='done'){
+    const r=exhScore(),p=pct(r.got,r.total);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${r.pass?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(r.pass?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${r.got} من ${r.total}</h2>
+      <p class="small">${r.pass?'نجحت في كل الأقسام':'محتاج تراجع الأقسام اللي تحت ٦٠٪'}</p>
+    </div>
+    <div class="card">
+      ${r.secs.map(function(s){const ok=s.got/s.n>=0.6;return `<div class="rowline"><b>${s.t}</b><span style="color:${ok?'var(--ok)':'#ff9c9c'}">${s.got} من ${s.n} ${ok?'✓':'✗'}</span></div>`}).join('')}
+      <div class="bar" style="margin:10px 0 4px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>الوقت المتبقي</b><span>${exhFmt(EXQ.left)}</span></div>
+    </div>
+    ${r.wrong.length?`<p class="small" style="margin:14px 0 4px">${r.wrong.length} إجابة محتاجة مراجعة</p>`+r.wrong.map(function(w){return `<div class="card tight" style="margin-top:8px">
+      <span class="pill">${w.it.sec.t}</span>
+      ${w.it.say?`<p class="exatxt" style="margin-top:8px">${esc(w.it.say)}</p>`:''}${w.it.txt?`<p class="exatxt" style="margin-top:8px">${esc(w.it.txt)}</p>`:''}
+      <p class="small" style="margin-top:6px">${esc(w.it.q)}</p>
+      <div class="rowline" style="margin-top:6px"><b>الصح</b><span style="color:var(--ok)">${esc(w.it.o[w.it.a])}</span></div>
+      <div class="rowline"><b>إجابتك</b><span style="color:#ffb3b3">${w.mine===undefined?'—':esc(w.it.o[w.mine])}</span></div>
+    </div>`}).join(''):''}
+    <button class="btn" style="margin-top:12px" onclick="exhStart()">${ic('refresh',16)} جرّب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="EXQ.phase='intro';go('exams')">رجوع للامتحانات</button>
+    </div>`;
+  }
+  const it=EXH[EXQ.i],n=EXH.length;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${it.sec.t} · سؤال ${EXQ.i+1} من ${n}</p><b style="font-size:15px">نموذج C1</b></div>
+    <span class="pill gold" style="font-size:14px;direction:ltr" id="exhtimer">${exhFmt(EXQ.left)}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(EXQ.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small">${it.sec.d}</p>
+    ${exhBox(it)}
+    <p style="font-size:15px;margin:8px 0 0;color:var(--ink)">${esc(it.q)}</p>
+    <div style="margin-top:12px">
+      ${it.o.map(function(o,j){return `<button class="qopt ${EXQ.pick===j?'sel':''}" onclick="exhPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`}).join('')}
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn" onclick="exhNext()" ${EXQ.pick===null?'style="opacity:.45"':''}>${EXQ.i+1>=n?'سلّم الامتحان':'السؤال اللي بعده'}</button></div>
+  </div>
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -3111,6 +3256,7 @@ function render(){
   else if(v==='exama2')html=viewExamA2();
   else if(v==='exama3')html=viewExamA3();
   else if(v==='exama4')html=viewExamA4();
+  else if(v==='exama5')html=viewExamA5();
   else if(v==='sounds')html=viewSounds();
   else if(v==='tips')html=viewTips();
   else if(v==='roadmap')html=viewRoadmap();
