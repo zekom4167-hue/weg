@@ -784,6 +784,7 @@ function viewExams(){
     <p style="margin-top:6px">${fmt(e.d)}</p>
     <div class="small" style="margin-top:6px">${esc(e.parts)} · ${esc(e.note)}</div>
   </div>`).join('')}
+  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
   </div>`;
 }
 function viewTracks(){
@@ -822,6 +823,7 @@ function viewMore(){
     [ic('sun',20),'المظهر','داكن · فاتح · تلقائي','theme'],
     [ic('search',20),'ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة','tap'],
     [ic('target',20),'تحدي يومي','٨ أسئلة كل يوم وسلسلة','daily'],
+    [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
     [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
@@ -2124,6 +2126,150 @@ function viewDaily(){
   </div>
   </div>`;
 }
+/* ---------- Goethe A1 model exam (v5.5) ---------- */
+const EXA_RAW=[
+ {k:'hor',t:'الاستماع',d:'اسمع الجملة (دوس على السماعة) واختار الإجابة الصح',items:[
+  {say:'Der Zug nach Berlin fährt um halb neun.',q:'القطر بيتحرك الساعة كام؟',o:['٨:٣٠','٩:٣٠','٨:١٥','٨:٤٥']},
+  {say:'Ich heiße Anna und ich komme aus Österreich.',q:'آنا جاية من أي بلد؟',o:['النمسا','ألمانيا','سويسرا','إيطاليا']},
+  {say:'Ein Kaffee kostet drei Euro fünfzig.',q:'سعر القهوة كام؟',o:['٣٫٥٠ يورو','٣٫١٥ يورو','١٣٫٥٠ يورو','٥٫٣٠ يورو']},
+  {say:'Entschuldigung, wo ist der Bahnhof? Gehen Sie geradeaus, dann links.',q:'الراجل قال تروح إزاي؟',o:['على طول وبعدين شمال','يمين على طول','ترجع ورا','مش عارف']},
+  {say:'Am Samstag habe ich frei, da gehe ich ins Kino.',q:'هيعمل إيه يوم السبت؟',o:['يروح السينما','يشتغل','يذاكر','يسافر']}]},
+ {k:'les',t:'القراءة',d:'اقرا النص واختار الإجابة الصح',items:[
+  {txt:'Hallo Tom, ich bin im Café. Kommst du auch? Gruß, Lisa',q:'ليزا فين؟',o:['في الكافيه','في البيت','في الشغل','في المحطة']},
+  {txt:'Rauchen verboten',q:'معنى اللافتة؟',o:['ممنوع التدخين','مفتوح','ادفع هنا','مخرج']},
+  {txt:'Der Supermarkt ist von Montag bis Samstag von 8 bis 20 Uhr geöffnet.',q:'السوبرماركت مقفول يوم؟',o:['الأحد','السبت','الاثنين','الجمعة']},
+  {txt:'Ich möchte ein Zimmer für zwei Nächte.',q:'الشخص عايز إيه؟',o:['أوضة لليلتين','تذكرة قطر','أكل','تاكسي']},
+  {txt:'Die Wohnung hat drei Zimmer, Küche und Bad. Miete: 600 Euro.',q:'الشقة فيها كام أوضة؟',o:['تلات','اتنين','أربعة','ستة']}]},
+ {k:'sch',t:'الكتابة',d:'اختار الإجابة الصح لإكمال الجملة',items:[
+  {txt:'Ich ___ Mohamed.',q:'كمّل الجملة',o:['heiße','heißen','heißt','heiß']},
+  {txt:'Wir ___ aus Ägypten.',q:'كمّل الجملة',o:['kommen','kommt','komme','kommst']},
+  {txt:'Das ist ___ Buch.',q:'كمّل الجملة',o:['ein','eine','einen','einer']},
+  {txt:'___ du gern Kaffee?',q:'كمّل الجملة',o:['Trinkst','Trinke','Trinken','Trinkt']},
+  {txt:'Ich wohne ___ Berlin.',q:'كمّل الجملة',o:['in','an','auf','zu']}]},
+ {k:'spr',t:'الكلام',d:'اختار الرد المناسب على السؤال',items:[
+  {say:'Wie heißen Sie?',q:'اختار الرد المناسب',o:['Ich heiße Mohamed.','Ich bin gut.','Ja, bitte.','Das ist teuer.']},
+  {say:'Woher kommen Sie?',q:'اختار الرد المناسب',o:['Ich komme aus Ägypten.','Ich wohne gern.','Danke schön.','Um drei Uhr.']},
+  {say:'Wie alt sind Sie?',q:'اختار الرد المناسب',o:['Ich bin achtundzwanzig Jahre alt.','Ich habe einen Bruder.','Ich komme aus Kairo.','Es ist heiß.']},
+  {say:'Was möchten Sie trinken?',q:'اختار الرد المناسب',o:['Einen Tee, bitte.','Ich bin müde.','Am Montag.','Mit dem Bus.']},
+  {say:'Wie spät ist es?',q:'اختار الرد المناسب',o:['Es ist drei Uhr.','Ich heiße Anna.','Zwei Euro.','Das ist mein Haus.']}]}
+];
+const EXA=(function(){
+  let n=0;const flat=[];
+  EXA_RAW.forEach(function(s,si){
+    s.items.forEach(function(it,ii){
+      const right=it.o[0];const o=it.o.slice();
+      const pos=(n*3+1)%4;o.splice(0,1);o.splice(pos,0,right);
+      flat.push({s:si,say:it.say||null,txt:it.txt||null,q:it.q,o:o,a:pos,sec:s});n++;
+    });
+  });
+  return flat;
+})();
+const EXA_TIME=3600;
+let EXM={phase:'intro',i:0,ans:[],left:EXA_TIME,pick:null};
+let EXI=null;
+function exaFmt(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function exaStart(){
+  EXM={phase:'run',i:0,ans:[],left:EXA_TIME,pick:null};
+  if(!EXI)EXI=setInterval(exaTick,1000);
+  if(route.v!=='exama1'){go('exama1');return}
+  window.scrollTo(0,0);render();
+}
+function exaTick(){
+  if(route.v!=='exama1'||EXM.phase!=='run')return;
+  EXM.left--;
+  if(EXM.left<=0){EXM.left=0;exaFinish();return}
+  const el=document.getElementById('exatimer');if(el)el.textContent=exaFmt(EXM.left);
+}
+function exaPick(j){EXM.pick=j;render()}
+function exaNext(){
+  if(EXM.pick===null)return;
+  EXM.ans[EXM.i]=EXM.pick;EXM.pick=null;
+  if(EXM.i+1>=EXA.length){exaFinish();return}
+  EXM.i++;window.scrollTo(0,0);render();
+}
+function exaScore(){
+  const secs=EXA_RAW.map(function(s){return {t:s.t,got:0,n:s.items.length}});
+  const wrong=[];
+  EXA.forEach(function(it,i){
+    if(EXM.ans[i]===it.a)secs[it.s].got++;
+    else wrong.push({it:it,mine:EXM.ans[i]});
+  });
+  const got=secs.reduce(function(a,s){return a+s.got},0);
+  const pass=secs.every(function(s){return s.got/s.n>=0.6});
+  return {secs:secs,got:got,total:EXA.length,pass:pass,wrong:wrong};
+}
+function exaFinish(){
+  EXM.phase='done';
+  const r=exaScore();
+  if(!S.exa)S.exa={};
+  if(S.exa.a1===undefined||r.got>S.exa.a1)S.exa.a1=r.got;
+  S.xp+=r.got;S.lastStudy=today();save();
+  window.scrollTo(0,0);render();
+}
+function exaBox(it){
+  return (it.say?`<div class="center" style="margin:6px 0 10px"><button class="btn ghost" style="width:auto;padding:10px 22px" onclick="speak('${esc(it.say).replace(/'/g,'&#39;')}')">${ic('speaker',18)} اسمع</button></div>`:'')+
+    (it.txt?`<p class="exatxt">${esc(it.txt)}</p>`:'');
+}
+function viewExamA1(){
+  if(EXM.phase==='intro'){
+    const best=S.exa&&S.exa.a1!==undefined?S.exa.a1:null;
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('exams')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نموذج امتحان A1</h2>
+      <p class="lsub">على شكل امتحان Goethe — ٤ أقسام</p></div></div>
+    <div class="card" style="margin-top:12px">
+      ${EXA_RAW.map(function(s){return `<div class="rowline"><b>${s.t}</b><span>${s.items.length} أسئلة</span></div>`}).join('')}
+      <div class="rowline"><b>الوقت</b><span>٦٠ دقيقة</span></div>
+      <div class="rowline"><b>النجاح</b><span>٦٠٪ في كل قسم</span></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best===null?'—':best+' من '+EXA.length}</span></div>
+    </div>
+    <p class="small" style="margin-top:10px">ده نموذج تدريبي مبسّط، مش الامتحان الرسمي. العدّاد بيقف لما تخرج من الشاشة.</p>
+    <button class="btn gold" style="margin-top:12px" onclick="exaStart()">${ic('cap',16)} ابدأ النموذج</button>
+    </div>`;
+  }
+  if(EXM.phase==='done'){
+    const r=exaScore(),p=pct(r.got,r.total);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${r.pass?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(r.pass?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${r.got} من ${r.total}</h2>
+      <p class="small">${r.pass?'نجحت في كل الأقسام':'محتاج تراجع الأقسام اللي تحت ٦٠٪'}</p>
+    </div>
+    <div class="card">
+      ${r.secs.map(function(s){const ok=s.got/s.n>=0.6;return `<div class="rowline"><b>${s.t}</b><span style="color:${ok?'var(--ok)':'#ff9c9c'}">${s.got} من ${s.n} ${ok?'✓':'✗'}</span></div>`}).join('')}
+      <div class="bar" style="margin:10px 0 4px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>الوقت المتبقي</b><span>${exaFmt(EXM.left)}</span></div>
+    </div>
+    ${r.wrong.length?`<p class="small" style="margin:14px 0 4px">${r.wrong.length} إجابة محتاجة مراجعة</p>`+r.wrong.map(function(w){return `<div class="card tight" style="margin-top:8px">
+      <span class="pill">${w.it.sec.t}</span>
+      ${w.it.say?`<p class="exatxt" style="margin-top:8px">${esc(w.it.say)}</p>`:''}${w.it.txt?`<p class="exatxt" style="margin-top:8px">${esc(w.it.txt)}</p>`:''}
+      <p class="small" style="margin-top:6px">${esc(w.it.q)}</p>
+      <div class="rowline" style="margin-top:6px"><b>الصح</b><span style="color:var(--ok)">${esc(w.it.o[w.it.a])}</span></div>
+      <div class="rowline"><b>إجابتك</b><span style="color:#ffb3b3">${w.mine===undefined?'—':esc(w.it.o[w.mine])}</span></div>
+    </div>`}).join(''):''}
+    <button class="btn" style="margin-top:12px" onclick="exaStart()">${ic('refresh',16)} جرّب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="EXM.phase='intro';go('exams')">رجوع للامتحانات</button>
+    </div>`;
+  }
+  const it=EXA[EXM.i],n=EXA.length;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${it.sec.t} · سؤال ${EXM.i+1} من ${n}</p><b style="font-size:15px">نموذج A1</b></div>
+    <span class="pill gold" style="font-size:14px;direction:ltr" id="exatimer">${exaFmt(EXM.left)}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(EXM.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small">${it.sec.d}</p>
+    ${exaBox(it)}
+    <p style="font-size:15px;margin:8px 0 0;color:var(--ink)">${esc(it.q)}</p>
+    <div style="margin-top:12px">
+      ${it.o.map(function(o,j){return `<button class="qopt ${EXM.pick===j?'sel':''}" onclick="exaPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`}).join('')}
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn" onclick="exaNext()" ${EXM.pick===null?'style="opacity:.45"':''}>${EXM.i+1>=n?'سلّم الامتحان':'السؤال اللي بعده'}</button></div>
+  </div>
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -2526,6 +2672,7 @@ function render(){
   else if(v==='theme')html=viewTheme();
   else if(v==='tap')html=viewTap();
   else if(v==='daily')html=viewDaily();
+  else if(v==='exama1')html=viewExamA1();
   else if(v==='sounds')html=viewSounds();
   else if(v==='tips')html=viewTips();
   else if(v==='roadmap')html=viewRoadmap();

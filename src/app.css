@@ -339,3 +339,8 @@ input[type=time]{background:var(--card2);border:1px solid var(--line);color:var(
   .hero .row .btn{max-width:340px}
   .hero .row>div{display:flex;justify-content:flex-start}
 }
+
+/* Goethe A1 model exam (v5.5) */
+.exatxt{direction:ltr;text-align:left;font-size:16px;font-weight:700;color:var(--ink);line-height:1.6;margin:8px 0 0;
+  background:var(--card2);border-radius:12px;padding:10px 12px;word-break:break-word}
+.qopt.sel{border-color:var(--gold);background:rgba(201,168,106,.14)}
