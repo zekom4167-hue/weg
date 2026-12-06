@@ -784,7 +784,7 @@ function viewExams(){
     <p style="margin-top:6px">${fmt(e.d)}</p>
     <div class="small" style="margin-top:6px">${esc(e.parts)} · ${esc(e.note)}</div>
   </div>`).join('')}
-  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXD.phase='intro';go('exama3')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
+  <button class="lesson" onclick="EXM.phase='intro';go('exama1')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXN.phase='intro';go('exama2')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان A2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXD.phase='intro';go('exama3')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B1 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button><button class="lesson" onclick="EXF.phase='intro';go('exama4')" style="margin-top:6px"><div class="num" style="font-size:16px">${ic('cap',20)}</div><div class="t"><b>نموذج امتحان B2 جاهز</b><span>جرّبه الآن: ٢٠ سؤال بعدّاد وقت</span></div><div class="go">›</div></button>
   </div>`;
 }
 function viewTracks(){
@@ -826,6 +826,7 @@ function viewMore(){
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
+    [ic('cap',20),'نموذج امتحان B2','٢٠ سؤال في ٤ أقسام بعدّاد','exama4'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
     [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
@@ -2560,6 +2561,150 @@ function viewExamA3(){
   </div>`;
 }
 
+/* ---------- Goethe B2 model exam (v5.8) ---------- */
+const EXE_RAW=[
+ {k:'hor',t:'الاستماع',d:'اسمع الجملة (دوس على السماعة) واختار الإجابة الصح',items:[
+  {say:'Angesichts der steigenden Preise überlegt die Firma, die Produktion ins Ausland zu verlagern.',q:'الشركة بتفكر في إيه؟',o:['تنقل الإنتاج برة','تقفل الشركة','تخفض الأسعار','تشغّل ناس أكتر']},
+  {say:'Nachdem er sein Studium abgeschlossen hatte, zog er nach Berlin, um dort zu arbeiten.',q:'راح برلين ليه؟',o:['عشان يشتغل','عشان يذاكر','عشان يتجوز','عشان يسافر منها']},
+  {say:'Die Umfrage zeigt, dass immer mehr Menschen im Homeoffice arbeiten möchten.',q:'الاستطلاع بيبيّن إيه؟',o:['ناس أكتر عايزة تشتغل من البيت','الناس بترفض الشغل من البيت','الشغل في المكتب أحسن','مفيش اهتمام']},
+  {say:'Ich hätte nicht gedacht, dass die Prüfung so schwer sein würde.',q:'رأيه في الامتحان؟',o:['طلع أصعب من المتوقع','كان سهل','كان طويل','اتلغى']},
+  {say:'Trotz der Verspätung haben wir den Anschlusszug noch erreicht.',q:'حصل إيه في الآخر؟',o:['لحقوا القطر التاني','فاتهم القطر','رجعوا البيت','استنوا ساعة']}]},
+ {k:'les',t:'القراءة',d:'اقرا النص واختار الإجابة الصح',items:[
+  {txt:'Die Stadt plant, im nächsten Jahr mehr Radwege zu bauen, um den Autoverkehr zu reduzieren.',q:'هدف الخطة؟',o:['تقليل مرور العربيات','زيادة السياحة','بناء مدارس','رفع الضرائب']},
+  {txt:'Obwohl das Gehalt gut ist, kündigt Jonas, weil er zu wenig Freizeit hat.',q:'ليه جوناس هيستقيل؟',o:['وقت فراغه قليل','المرتب قليل','المدير وحش','الشغل بعيد']},
+  {txt:'Laut der Studie schlafen Jugendliche heute durchschnittlich eine Stunde weniger als vor zwanzig Jahren.',q:'الدراسة بتقول إيه؟',o:['المراهقين بينامو أقل','المراهقين بينامو أكتر','النوم مش مهم','مفيش فرق']},
+  {txt:'Das Konzert wurde wegen des schlechten Wetters in die Halle verlegt.',q:'حصل إيه للحفلة؟',o:['اتنقلت جوه القاعة','اتلغت','اتأجلت شهر','اتعملت برة']},
+  {txt:'Wer sich weiterbilden möchte, kann bei uns Abendkurse besuchen.',q:'الإعلان لمين؟',o:['اللي عايز يتعلم أكتر','اللي بيدور على شغل','الأطفال','السياح']}]},
+ {k:'sch',t:'الكتابة',d:'اختار الإجابة الصح لإكمال الجملة',items:[
+  {txt:'Er tat so, ___ er alles verstanden hätte.',q:'كمّل الجملة',o:['als ob','weil','damit','obwohl']},
+  {txt:'Die Entscheidung, ___ wir gestern getroffen haben, war richtig.',q:'كمّل الجملة',o:['die','der','den','dem']},
+  {txt:'Wäre ich früher aufgestanden, ___ ich den Zug nicht verpasst.',q:'كمّل الجملة',o:['hätte','habe','hatte','würde']},
+  {txt:'Das Problem muss so schnell wie möglich ___ werden.',q:'كمّل الجملة',o:['gelöst','lösen','löste','löst']},
+  {txt:'Sie freut sich ___ den Besuch ihrer Eltern.',q:'كمّل الجملة',o:['auf','an','über den','mit']}]},
+ {k:'spr',t:'الكلام',d:'اختار الرد المناسب',items:[
+  {say:'Inwiefern stimmen Sie dieser Meinung zu?',q:'اختار الرد المناسب',o:['Ich stimme ihr teilweise zu.','Ich komme aus Bonn.','Um zehn Uhr.','Das Wetter ist schön.']},
+  {say:'Was würden Sie an meiner Stelle tun?',q:'اختار الرد المناسب',o:['Ich würde zuerst mit dem Chef sprechen.','Ich habe einen Hund.','Gestern Abend.','Zwei Stück, bitte.']},
+  {say:'Wie beurteilen Sie die aktuelle Situation?',q:'اختار الرد المناسب',o:['Ich halte sie für schwierig.','Ich esse gern Fisch.','Mit dem Bus.','Ich heiße Sara.']},
+  {say:'Hätten Sie etwas dagegen, wenn ich das Fenster öffne?',q:'اختار الرد المناسب',o:['Nein, gar nicht.','Ja, ich bin Student.','Heute Mittag.','Es kostet viel.']},
+  {say:'Worauf legen Sie bei einem Arbeitsplatz besonderen Wert?',q:'اختار الرد المناسب',o:['Auf ein gutes Team.','Auf den Zug.','Auf Montag.','Auf meinen Bruder.']}]}
+];
+const EXE=(function(){
+  let n=0;const flat=[];
+  EXE_RAW.forEach(function(s,si){
+    s.items.forEach(function(it,ii){
+      const right=it.o[0];const o=it.o.slice();
+      const pos=(n*3+1)%4;o.splice(0,1);o.splice(pos,0,right);
+      flat.push({s:si,say:it.say||null,txt:it.txt||null,q:it.q,o:o,a:pos,sec:s});n++;
+    });
+  });
+  return flat;
+})();
+const EXE_TIME=3600;
+let EXF={phase:'intro',i:0,ans:[],left:EXE_TIME,pick:null};
+let EXG=null;
+function exeFmt(sec){const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function exeStart(){
+  EXF={phase:'run',i:0,ans:[],left:EXE_TIME,pick:null};
+  if(!EXG)EXG=setInterval(exeTick,1000);
+  if(route.v!=='exama4'){go('exama4');return}
+  window.scrollTo(0,0);render();
+}
+function exeTick(){
+  if(route.v!=='exama4'||EXF.phase!=='run')return;
+  EXF.left--;
+  if(EXF.left<=0){EXF.left=0;exeFinish();return}
+  const el=document.getElementById('exetimer');if(el)el.textContent=exeFmt(EXF.left);
+}
+function exePick(j){EXF.pick=j;render()}
+function exeNext(){
+  if(EXF.pick===null)return;
+  EXF.ans[EXF.i]=EXF.pick;EXF.pick=null;
+  if(EXF.i+1>=EXE.length){exeFinish();return}
+  EXF.i++;window.scrollTo(0,0);render();
+}
+function exeScore(){
+  const secs=EXE_RAW.map(function(s){return {t:s.t,got:0,n:s.items.length}});
+  const wrong=[];
+  EXE.forEach(function(it,i){
+    if(EXF.ans[i]===it.a)secs[it.s].got++;
+    else wrong.push({it:it,mine:EXF.ans[i]});
+  });
+  const got=secs.reduce(function(a,s){return a+s.got},0);
+  const pass=secs.every(function(s){return s.got/s.n>=0.6});
+  return {secs:secs,got:got,total:EXE.length,pass:pass,wrong:wrong};
+}
+function exeFinish(){
+  EXF.phase='done';
+  const r=exeScore();
+  if(!S.exa)S.exa={};
+  if(S.exa.a4===undefined||r.got>S.exa.a4)S.exa.a4=r.got;
+  S.xp+=r.got;S.lastStudy=today();save();
+  window.scrollTo(0,0);render();
+}
+function exeBox(it){
+  return (it.say?`<div class="center" style="margin:6px 0 10px"><button class="btn ghost" style="width:auto;padding:10px 22px" onclick="speak('${esc(it.say).replace(/'/g,'&#39;')}')">${ic('speaker',18)} اسمع</button></div>`:'')+
+    (it.txt?`<p class="exatxt">${esc(it.txt)}</p>`:'');
+}
+function viewExamA4(){
+  if(EXF.phase==='intro'){
+    const best=S.exa&&S.exa.a4!==undefined?S.exa.a4:null;
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('exams')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نموذج امتحان B2</h2>
+      <p class="lsub">على شكل امتحان Goethe B2 — ٤ أقسام</p></div></div>
+    <div class="card" style="margin-top:12px">
+      ${EXE_RAW.map(function(s){return `<div class="rowline"><b>${s.t}</b><span>${s.items.length} أسئلة</span></div>`}).join('')}
+      <div class="rowline"><b>الوقت</b><span>٦٠ دقيقة</span></div>
+      <div class="rowline"><b>النجاح</b><span>٦٠٪ في كل قسم</span></div>
+      <div class="rowline"><b>أحسن نتيجة</b><span>${best===null?'—':best+' من '+EXE.length}</span></div>
+    </div>
+    <p class="small" style="margin-top:10px">ده نموذج تدريبي مبسّط، مش الامتحان الرسمي. العدّاد بيقف لما تخرج من الشاشة.</p>
+    <button class="btn gold" style="margin-top:12px" onclick="exeStart()">${ic('cap',16)} ابدأ النموذج</button>
+    </div>`;
+  }
+  if(EXF.phase==='done'){
+    const r=exeScore(),p=pct(r.got,r.total);
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${r.pass?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(r.pass?'check':'target',48)}</div>
+      <h2 style="margin:10px 0 2px">${r.got} من ${r.total}</h2>
+      <p class="small">${r.pass?'نجحت في كل الأقسام':'محتاج تراجع الأقسام اللي تحت ٦٠٪'}</p>
+    </div>
+    <div class="card">
+      ${r.secs.map(function(s){const ok=s.got/s.n>=0.6;return `<div class="rowline"><b>${s.t}</b><span style="color:${ok?'var(--ok)':'#ff9c9c'}">${s.got} من ${s.n} ${ok?'✓':'✗'}</span></div>`}).join('')}
+      <div class="bar" style="margin:10px 0 4px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>الوقت المتبقي</b><span>${exeFmt(EXF.left)}</span></div>
+    </div>
+    ${r.wrong.length?`<p class="small" style="margin:14px 0 4px">${r.wrong.length} إجابة محتاجة مراجعة</p>`+r.wrong.map(function(w){return `<div class="card tight" style="margin-top:8px">
+      <span class="pill">${w.it.sec.t}</span>
+      ${w.it.say?`<p class="exatxt" style="margin-top:8px">${esc(w.it.say)}</p>`:''}${w.it.txt?`<p class="exatxt" style="margin-top:8px">${esc(w.it.txt)}</p>`:''}
+      <p class="small" style="margin-top:6px">${esc(w.it.q)}</p>
+      <div class="rowline" style="margin-top:6px"><b>الصح</b><span style="color:var(--ok)">${esc(w.it.o[w.it.a])}</span></div>
+      <div class="rowline"><b>إجابتك</b><span style="color:#ffb3b3">${w.mine===undefined?'—':esc(w.it.o[w.mine])}</span></div>
+    </div>`}).join(''):''}
+    <button class="btn" style="margin-top:12px" onclick="exeStart()">${ic('refresh',16)} جرّب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="EXF.phase='intro';go('exams')">رجوع للامتحانات</button>
+    </div>`;
+  }
+  const it=EXE[EXF.i],n=EXE.length;
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+    <div><p class="lsub" style="margin:0">${it.sec.t} · سؤال ${EXF.i+1} من ${n}</p><b style="font-size:15px">نموذج B2</b></div>
+    <span class="pill gold" style="font-size:14px;direction:ltr" id="exetimer">${exeFmt(EXF.left)}</span>
+  </div>
+  <div class="bar"><i style="width:${pct(EXF.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small">${it.sec.d}</p>
+    ${exeBox(it)}
+    <p style="font-size:15px;margin:8px 0 0;color:var(--ink)">${esc(it.q)}</p>
+    <div style="margin-top:12px">
+      ${it.o.map(function(o,j){return `<button class="qopt ${EXF.pick===j?'sel':''}" onclick="exePick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`}).join('')}
+    </div>
+    <div class="actions" style="margin-top:12px"><button class="btn" onclick="exeNext()" ${EXF.pick===null?'style="opacity:.45"':''}>${EXF.i+1>=n?'سلّم الامتحان':'السؤال اللي بعده'}</button></div>
+  </div>
+  </div>`;
+}
+
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -2965,6 +3110,7 @@ function render(){
   else if(v==='exama1')html=viewExamA1();
   else if(v==='exama2')html=viewExamA2();
   else if(v==='exama3')html=viewExamA3();
+  else if(v==='exama4')html=viewExamA4();
   else if(v==='sounds')html=viewSounds();
   else if(v==='tips')html=viewTips();
   else if(v==='roadmap')html=viewRoadmap();
