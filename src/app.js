@@ -821,6 +821,7 @@ function viewMore(){
     [ic('map',20),'خطة ٣٠ يوم','من A1 لـ B1 — درس كل يوم','plan'],
     [ic('sun',20),'المظهر','داكن · فاتح · تلقائي','theme'],
     [ic('search',20),'ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة','tap'],
+    [ic('target',20),'تحدي يومي','٨ أسئلة كل يوم وسلسلة','daily'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
     [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
@@ -1996,6 +1997,133 @@ function viewTap(){
   </div>`;
 }
 
+/* ---------- daily challenge (v5.3) ---------- */
+function dcDay(){return today()}
+function dcSeed(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dcRng(seed){let a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+function dcSt(){
+  if(!S.dc||typeof S.dc!=='object')S.dc={day:null,done:false,score:0,streak:0,lastDay:null};
+  return S.dc;
+}
+function dcDoneToday(){const s=dcSt();return s.done&&s.day===dcDay()}
+function dcStreak(){const s=dcSt();return s.streak||0}
+function dcItems(){
+  const rnd=dcRng(dcSeed());
+  const pool=allVocab().filter(function(v){return v.de&&v.ar});
+  const pick=[];
+  const used={};
+  let guard=0;
+  while(pick.length<8&&guard++<400){
+    const i=Math.floor(rnd()*pool.length);
+    const v=pool[i];
+    if(used[v.de])continue;
+    used[v.de]=1;
+    const same=pool.filter(function(x){return x.level===v.level&&x.ar!==v.ar});
+    const opts=[v.ar];
+    let g2=0;
+    while(opts.length<4&&g2++<60){
+      const o=same[Math.floor(rnd()*same.length)];
+      if(o&&opts.indexOf(o.ar)<0)opts.push(o.ar);
+    }
+    if(opts.length<4)continue;
+    for(let j=opts.length-1;j>0;j--){const k=Math.floor(rnd()*(j+1));const t=opts[j];opts[j]=opts[k];opts[k]=t}
+    pick.push({de:v.de,ar:v.ar,level:v.level,opts:opts,ans:opts.indexOf(v.ar)});
+  }
+  return pick;
+}
+let DC={on:false,i:0,ans:null,score:0,items:[],done:false};
+function dcStart(){
+  DC={on:true,i:0,ans:null,score:0,items:dcItems(),done:false};
+  if(route.v!=='daily'){go('daily');return}
+  window.scrollTo(0,0);render();
+}
+function dcPick(j){
+  if(DC.ans!==null)return;
+  DC.ans=j;
+  if(j===DC.items[DC.i].ans){DC.score++;S.xp+=2}
+  save();render();
+}
+function dcNext(){
+  if(DC.i+1>=DC.items.length){
+    DC.done=true;DC.on=false;
+    const s=dcSt(),t=dcDay();
+    if(s.lastDay!==t){
+      const y=new Date();y.setDate(y.getDate()-1);
+      const yk=y.toISOString().slice(0,10);
+      s.streak=(s.lastDay===yk?(s.streak||0)+1:1);
+      s.lastDay=t;
+    }
+    s.day=t;s.done=true;s.score=Math.max(s.score||0,DC.score);
+    if(DC.score>0){S.xp+=DC.score;logInc('daily',DC.score)}
+    save();window.scrollTo(0,0);render();return;
+  }
+  DC.i++;DC.ans=null;window.scrollTo(0,0);render();
+}
+function viewDaily(){
+  const s=dcSt(),n=8;
+  if(DC.on){
+    const it=DC.items[DC.i],answered=DC.ans!==null;
+    return `<div class="wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
+      <div><p class="lsub" style="margin:0">تحدي النهارده</p><b style="font-size:15px">${ic('target',15)} ${DC.score} نقطة</b></div>
+      <span class="pill">${DC.i+1} من ${n}</span>
+    </div>
+    <div class="bar"><i style="width:${pct(DC.i,n)}%"></i></div>
+    <div class="card" style="margin-top:12px">
+      <span class="pill gold">${it.level}</span>
+      <div class="center" style="margin-top:10px">
+        <span style="font-size:24px;font-weight:800;direction:ltr;display:inline-block">${esc(it.de)}</span>
+        <div style="margin-top:6px"><button class="iconbtn" onclick="speak('${esc(it.de).replace(/'/g,'&#39;')}')">${ic('speaker',18)}</button></div>
+      </div>
+      <div style="margin-top:12px">
+        ${it.opts.map(function(o,j){
+          let cls='qopt';
+          if(answered){if(j===it.ans)cls+=' good';else if(j===DC.ans)cls+=' bad'}
+          return `<button class="${cls}" onclick="dcPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v">${esc(o)}</span></button>`;
+        }).join('')}
+      </div>
+      ${answered?`<div class="actions" style="margin-top:12px"><button class="btn" onclick="dcNext()">${DC.i+1>=n?'شوف النتيجة':'السؤال اللي بعده'}</button></div>`:''}
+    </div>
+    <p class="small center" style="margin-top:10px">${answered?(DC.ans===it.ans?'✓ صح':'✗ الصح: '+esc(it.ar)):'اختار المعنى الصح'}</p>
+    </div>`;
+  }
+  if(DC.done){
+    const p=pct(DC.score,n),s2=dcSt();
+    const msg=DC.score>=7?'تحدي النهارده خلص بامتياز':DC.score>=5?'كويس — فاضل شوية':'محاولة كويسة، جرّب تاني بكرة';
+    return `<div class="wrap">
+    <div class="center" style="padding:22px 0 6px">
+      <div style="color:${DC.score>=7?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic('target',48)}</div>
+      <h2 style="margin:10px 0 2px">${DC.score} من ${n}</h2>
+      <p class="small">${msg}</p>
+    </div>
+    <div class="card">
+      <div class="rowline"><b>النتيجة</b><span>${p}%</span></div>
+      <div class="bar" style="margin:6px 0 10px"><i style="width:${p}%"></i></div>
+      <div class="rowline"><b>سلسلة التحدي</b><span>${s2.streak||0} يوم</span></div>
+      <div class="rowline"><b>نقاط المكسب</b><span><bdi>+${DC.score*2} XP</bdi></span></div>
+    </div>
+    <button class="btn ghost" style="margin-top:12px" onclick="go('home')">رجوع للرئيسية</button>
+    <p class="small center" style="margin-top:12px">تحدي جديد بينزل كل يوم الساعة ١٢ بالليل.</p>
+    </div>`;
+  }
+  const done=dcDoneToday();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">تحدي يومي</h2>
+    <p class="lsub">٨ أسئلة صغيرة كل يوم من كل المستويات</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div class="rowline"><b>سلسلة التحدي</b><span>${dcStreak()} يوم</span></div>
+    <div class="rowline"><b>تحدي النهارده</b><span>${done?'خلصته ✓':'مستنيك'}</span></div>
+    ${done?`<div class="rowline"><b>نتيجتك</b><span>${s.score} من ${n}</span></div>`:''}
+    <p class="small" style="margin-top:10px">${done?'تعالى بكرة لتحدي جديد — السلسلة بتكبر كل يوم تخلص فيه.':'٨ أسئلة مختلطة، كل إجابة صح بنقطتين. التحدي بيتغيّر كل يوم لوحده.'}</p>
+    <button class="btn ${done?'ghost':'gold'}" style="margin-top:12px" onclick="dcStart()">${ic('target',16)} ${done?'جرّب التحدي تاني':'ابدأ تحدي النهارده'}</button>
+  </div>
+  <div class="card tight" style="margin-top:12px">
+    <b style="font-size:13px">ليه تحدي يومي؟</b>
+    <p class="small" style="margin-top:6px">٨ أسئلة بتاخد دقيقة — بس بتخلّي المذاكرة عادة. السلسلة بتتشجعك ماتكسرش اليوم.</p>
+  </div>
+  </div>`;
+}
 /* ---------- daily reminder (v1.6) ---------- */
 function remDef(){return {on:true,time:'19:00',lastNotified:null}}
 function rem(){if(!S.rem)S.rem=remDef();if(!S.rem.time)S.rem.time='19:00';return S.rem}
@@ -2397,6 +2525,7 @@ function render(){
   else if(v==='plan')html=viewPlan();
   else if(v==='theme')html=viewTheme();
   else if(v==='tap')html=viewTap();
+  else if(v==='daily')html=viewDaily();
   else if(v==='sounds')html=viewSounds();
   else if(v==='tips')html=viewTips();
   else if(v==='roadmap')html=viewRoadmap();

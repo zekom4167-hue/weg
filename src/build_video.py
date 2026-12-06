@@ -96,11 +96,20 @@ def phone(base,shot,scale=1.0):
     base.paste(sh,(x+8,y+16),sh)
     base.paste(p,(x,y),p)
 
-SHOTS={k:Image.open(f'vid/{k}.png').convert('RGB') for k in ['home','install','reminder','stats','vocab','listen','dict','review','rvsession','quiz','quizans','quizres','dlg','speak','gram','ex','tracklist','medtracks','govtracks','studytracks','trvtracks','daytracks','instracks','kidtracks','jobtracks','examtracks','fittracks','restracks','cartracks','hobtracks','advtracks','lawtracks','write','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap']}
+def wide(base,shot,scale=1.0):
+    tw=int(880*scale); th=int(tw*shot.size[1]/shot.size[0])
+    s=shot.resize((tw,th),Image.LANCZOS)
+    p=rounded(s,26)
+    sh=shadow((tw,th),26)
+    x=(W-tw)//2; y=700
+    base.paste(sh,(x+10,y+18),sh)
+    base.paste(p,(x,y),p)
+
+SHOTS={k:Image.open(f'vid/{k}.png').convert('RGB') for k in ['home','install','reminder','stats','vocab','listen','dict','review','rvsession','quiz','quizans','quizres','dlg','speak','gram','ex','tracklist','medtracks','govtracks','studytracks','trvtracks','daytracks','instracks','kidtracks','jobtracks','examtracks','fittracks','restracks','cartracks','hobtracks','advtracks','lawtracks','write','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','tablet']}
 SCENES=[
  ('title',None,'',''),
  ('home','home','كورس ألماني كامل بالعربي','من الصفر للاحتراف'),
- ('tracklist','tap','ترجمة بالضغط','الصق نص ألماني ودوس على أي كلمة'),
+ ('wide','tablet','شكل جديد على التابلت','أوسع وأوضح على الشاشات الكبيرة'),
  ('install','install','ثبّته على شاشتك','ويفتح ويشتغل بدون نت'),
  ('reminder','reminder','تذكير يومي بميعادك','ماتكسرش السلسلة'),
  ('stats','stats','إحصائيات أسبوعك','نشاطك يوم بيوم'),
@@ -154,11 +163,12 @@ def render_scene(i,t):
             ('فيج',56,(242,183,5)),
             ('٢٥٠ درس · ٢٥٠٠ كلمة',38,(205,210,220)),
             ('من الصفر للاحتراف',38,(205,210,220)),
-            ('مجاني بالكامل · نسخة ٥٫٢',34,(150,157,170)),
+            ('مجاني بالكامل · نسخة ٥٫٤',34,(150,157,170)),
         ])
     else:
         p=0.0 if dur<=0 else min(1.0,t/dur)
-        phone(img,SHOTS[key],1.0+0.04*p)
+        if kind=='wide': wide(img,SHOTS[key],1.0+0.02*p)
+        else: phone(img,SHOTS[key],1.0+0.04*p)
         text_center(img,120,cap,50 if len(cap)<30 else 44,(255,255,255))
         text_center(img,196,sub,32,(196,178,120))
         text_center(img,1838,'Weg',30,(120,126,138))
