@@ -2,9 +2,9 @@
 const $ = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const KEY='weg_state_v1';
-const DEF={done:{},saved:{},xp:0,streak:0,lastDay:null,theme:'dark',tmode:'dark',ex:{},rate:0.92,qz:{},qzTry:{},doneAt:{},gex:{},name:'',step:{},mis:{},fs:'m'};
+const DEF={done:{},saved:{},xp:0,streak:0,lastDay:null,theme:'dark',tmode:'dark',ex:{},rate:0.92,qz:{},qzTry:{},doneAt:{},gex:{},name:'',step:{},mis:{},fs:'m',gexH:[]};
 let S = Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'));
-if(!S.step)S.step={};if(!S.mis)S.mis={};if(!S.fs)S.fs='m';
+if(!S.step)S.step={};if(!S.mis)S.mis={};if(!S.fs)S.fs='m';if(!S.gexH)S.gexH=[];
 try{document.documentElement.setAttribute('data-fs',S.fs)}catch(e){}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 function toast(t){let el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1800)}
@@ -169,6 +169,8 @@ function jumpResults(){
   if(sc.length)out+=`<div class="jgroup"><h3>شاشات</h3>${sc.map(x=>jrow(`go('${x[1]}')`,x[2],esc(x[0]),'')).join('')}</div>`;
   if(ls.length)out+=`<div class="jgroup"><h3>دروس</h3>${ls.map(l=>jrow(`go('lesson','${l.id}')`,'book',esc(l.de),`${l.level} · ${esc(l.ar)}`)).join('')}</div>`;
   if(ws.length)out+=`<div class="jgroup"><h3>كلمات</h3>${ws.map(w=>jrow(`goWord('${esc(w.de)}')`,'abc',esc(w.de),`${esc(w.ar)} · ${w.level}`)).join('')}</div>`;
+  const ch=q?contentHits(q,nq,8):[];
+  if(ch.length)out+=`<div class="jgroup"><h3>جوه الدروس</h3>${ch.map(h=>jrow(`goStep('${h.id}',${h.step})`,'book',esc(h.t),esc(h.s))).join('')}</div>`;
   return out;
 }
 function renderJump(){const el=$('#jres');if(el)el.innerHTML=jumpResults()}
@@ -459,6 +461,77 @@ function viewFinalTest(){
   <button class="btn" style="margin-top:12px;width:100%" onclick="fqNext()">${FQ.i+1>=n?'شوف النتيجة':'السؤال اللي بعده'}</button>`:''}
   </div>`;
 }
+
+/* ---------- v6.9: سجل الامتحانات · اختصارات الكيبورد · بحث جوه المحتوى ---------- */
+function viewGexh(){
+  const h=(S.gexH||[]);
+  const best=(S.gex||{});
+  if(!h.length)return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('goethe')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">سجل الامتحانات</h2><p class="lsub">كل محاولة بتتسجل بتاريخها ودرجتها</p></div></div>
+    <div class="card tight" style="margin-top:12px"><p class="small">لسه ماعملتش أي امتحان جوته. ابدأ بـ A1 وشوف نتيجتك.</p></div>
+    <button class="btn gold" style="margin-top:12px" onclick="go('goethe')">امتحانات جوته</button></div>`;
+  const pass=h.filter(function(x){return x.pass}).length;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('goethe')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">سجل الامتحانات</h2><p class="lsub">${h.length} محاولة · نجحت في ${pass}</p></div></div>
+  <div class="card" style="margin-top:12px">
+    ${['A1','A2','B1'].map(function(id){const b=best[id];return `<div class="rowline"><b>${id}</b><span>${b?esc(b.label||(b.total+' من 100'))+' · '+(b.pass?'ناجح':'مش ناجح'):'لسه'}</span></div>`}).join('')}
+  </div>
+  ${h.map(function(x){return `<div class="card" style="margin-top:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b style="font-size:15px">${esc(x.id)}</b>
+      <span class="pill ${x.pass?'gold':''}">${x.pass?'ناجح':'مش ناجح'}</span></div>
+    <div class="rowline" style="margin-top:6px"><b>النتيجة</b><span>${esc(x.label||(x.total+' من 100'))}</span></div>
+    <div class="rowline"><b>التاريخ</b><span>${esc(x.date)}</span></div>
+  </div>`}).join('')}
+  <button class="btn ghost" style="margin-top:14px" onclick="if(confirm('تمسح سجل الامتحانات؟')){S.gexH=[];save();render()}">امسح السجل</button>
+  </div>`;
+}
+function contentHits(q,nq,limit){
+  const out=[];
+  for(let i=0;i<LESSONS.length;i++){
+    const l=LESSONS[i];
+    for(let v=0;v<l.vocab.length;v++){
+      const w=l.vocab[v];
+      if(norm(w[0]).includes(nq)||String(w[1]).includes(q)){
+        out.push({id:l.id,step:0,t:w[0],s:w[1]+' · '+l.level});
+      }
+    }
+    const g=l.grammar||{};
+    if(norm(g.t||'').includes(nq)||String(g.b||'').includes(q)||norm(g.b||'').includes(nq)){
+      out.push({id:l.id,step:1,t:g.t||l.de,s:'قواعد · '+l.level});
+    }
+    const dl=(l.dialog&&l.dialog.lines)||[];
+    for(let d=0;d<dl.length;d++){
+      const line=dl[d];
+      const txt=(line[0]||'')+' '+(line[1]||'');
+      if(norm(txt).includes(nq)||String(line[1]||'').includes(q)){
+        out.push({id:l.id,step:2,t:line[0]||'',s:(line[1]||'')+' · حوار · '+l.level});
+        break;
+      }
+    }
+    if(out.length>=limit*3)break;
+  }
+  return out.slice(0,limit);
+}
+function goStep(id,step){if(!S.step)S.step={};S.step[id]=step;save();go('lesson',id)}
+document.addEventListener('keydown',function(e){
+  const t=e.target||{};
+  if(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable)return;
+  const k=e.key;
+  if(k>='1'&&k<='4'){
+    const opts=document.querySelectorAll('#main .qopt');
+    const el=opts[+k-1];
+    if(el&&!el.disabled){el.click();e.preventDefault()}
+    return;
+  }
+  if(k==='Enter'){
+    const btns=[].slice.call(document.querySelectorAll('#main .btn'));
+    const nx=btns.filter(function(b){return /بعده|بعدها|النتيجة|التالي/.test(b.textContent)})[0];
+    if(nx){nx.click();e.preventDefault()}
+  }
+});
 
 /* ---------- router ---------- */
 let route={v:'home',id:null};
@@ -1189,6 +1262,7 @@ function viewMore(){
     [ic('speaker',20),'عبارات جاهزة','جمل للكلام والكتابة والامتحان','phrases'],
     [ic('abc',20),'الأفعال الشاذة','أهم تلات صيغ لكل فعل','irregular'],
     [ic('map',20),'خطة ٣٠ يوم','من A1 لـ B1 — درس كل يوم','plan'],
+    [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
     [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
     [ic('target',20),'أخطائي','كل سؤال غلطت فيه — راجعه','mis'],
     [ic('star',20),'اختبار كلماتي','١٠ أسئلة من الكلمات اللي حفظتها','wordsquiz'],
@@ -4691,6 +4765,9 @@ function gxFinish(){
   const score=G.module_pass?passed:r.total;
   const prev=S.gex[GEX.id];
   if(!prev||score>prev.score)S.gex[GEX.id]={date:today(),score:score,total:r.total,pass:r.pass,label:label};
+  if(!S.gexH)S.gexH=[];
+  S.gexH.unshift({id:GEX.id,date:today(),score:score,total:r.total,pass:!!r.pass,label:label});
+  if(S.gexH.length>60)S.gexH.length=60;
   S.lastStudy=today();save();
   window.scrollTo(0,0);render();
 }
@@ -4713,7 +4790,8 @@ function viewGoethe(){
   '<div><h2 class="ltitle" style="font-size:19px">امتحانات جوته</h2><p class="lsub">بنفس أجزاء الامتحان الرسمي ووقته ودرجاته</p></div></div>'+
   '<div class="card tight"><p class="small">الامتحانات هنا نماذج تدريب من إعداد التطبيق، بنفس ترتيب أجزاء امتحان معهد جوته الرسمي: Lesen وHören وSchreiben وSprechen، وبنفس الوقت والدرجات وحد النجاح. مش امتحانات رسمية ومش معتمدة من معهد جوته.</p></div>'+
   rows+
-  '<div class="card tight"><b style="font-size:13px">ليه النموذج ده مفيد؟</b><p class="small" style="margin-top:6px">لأنك بتتدرب على نفس شكل الوقت والضغط وتوزيع الدرجات، فبتعرف قبل الامتحان الحقيقي إيه الجزء اللي محتاج شغل.</p></div>'+
+  '<button class="btn ghost" style="margin-top:12px;width:100%" onclick="go(\'gexh\')">سجل كل محاولاتي</button>'+
+  '<div class="card tight" style="margin-top:12px"><b style="font-size:13px">ليه النموذج ده مفيد؟</b><p class="small" style="margin-top:6px">لأنك بتتدرب على نفس شكل الوقت والضغط وتوزيع الدرجات، فبتعرف قبل الامتحان الحقيقي إيه الجزء اللي محتاج شغل.</p></div>'+
   '</div>';
 }
 function viewGExam(id){
@@ -4936,6 +5014,7 @@ function render(){
   else if(v==='wordsquiz')html=viewWordsQuiz();
   else if(v==='cards')html=viewCards();
   else if(v==='final')html=viewFinal();
+  else if(v==='gexh')html=viewGexh();
   else if(v==='finaltest')html=viewFinalTest();
   else html=viewHome();
   $('#main').innerHTML=offlineBar()+html;

@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة الكاملة', 76, GOLD2)
-    ar(img, 1150, 'كل المحتوى والامتحانات والمراجعة النهائية', 42, MUT, reg=True)
+    ar(img, 1020, 'كل محاولاتك', 76, GOLD2)
+    ar(img, 1150, 'سجل امتحانات وبحث جوه الدروس', 42, MUT, reg=True)
     return img
 
 
@@ -160,17 +160,17 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/25-final.png', 5.0),
-    ('shot', f'{SHOTS}/26-finaltest.png', 5.0),
-    ('shot', f'{SHOTS}/19-mis.png', 4.5),
-    ('shot', f'{SHOTS}/20-cards.png', 4.5),
+    ('shot', f'{SHOTS}/28-gexh.png', 5.0),
+    ('shot', f'{SHOTS}/29-jump-content.png', 5.0),
+    ('shot', f'{SHOTS}/25-final.png', 4.5),
+    ('shot', f'{SHOTS}/19-mis.png', 4.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
+    f'{SHOTS}/28-gexh.png': 'سجل كل امتحان بتاريخه ودرجته',
+    f'{SHOTS}/29-jump-content.png': 'بحث جوه المفردات والقواعد والحوارات',
     f'{SHOTS}/25-final.png': 'المراجعة النهائية في مكان واحد',
-    f'{SHOTS}/26-finaltest.png': 'اختبار نهائي عشرين سؤال',
     f'{SHOTS}/19-mis.png': 'كل غلطة بتتسجل في أخطائي',
-    f'{SHOTS}/20-cards.png': 'بطاقات مراجعة تقلبها بإيدك',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)
