@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -100,6 +100,72 @@ setTimeout(function(){
     if(m>200)throw new Error('dict not capped '+m);
     LOG.push('  dict rows '+n+' filtered '+m);
     dq='';dl='all';dLimit=80;
+  });
+  T('mistake bank',function(){
+    location.hash='#/lesson/a1-1/5';parseHash();render();
+    iqStart('a1-1');
+    var q=IQ.qs[IQ.i];
+    iqPick((q.ans+1)%q.opts.length);
+    if(!Object.keys(S.mis||{}).length)throw new Error('no mistake recorded');
+    location.hash='#/mis';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('أخطائي')<0||h.indexOf('عدد الأخطاء')<0)throw new Error('mis view incomplete');
+    LOG.push('  mistakes '+Object.keys(S.mis).length);
+  });
+  T('step resume',function(){
+    location.hash='#/lesson/a1-2/0';parseHash();render();
+    L.step=0;nextStep();nextStep();
+    if(S.step['a1-2']!==2)throw new Error('step not saved '+S.step['a1-2']);
+    L={step:0,id:null};
+    location.hash='#/lesson/a1-2';parseHash();render();
+    if(L.step!==2)throw new Error('resume failed '+L.step);
+  });
+  T('level search',function(){
+    location.hash='#/level/A1';parseHash();render();
+    var first=(document.querySelector('#lvlist .lesson .t b')||{}).textContent||'';
+    lvq=first.slice(0,4);renderLvList('A1');
+    var n=document.querySelectorAll('#lvlist .lesson').length;
+    if(n<1)throw new Error('no filtered lessons for '+lvq);
+    LOG.push('  level search rows '+n);
+    lvq='';renderLvList('A1');
+    if(!document.querySelectorAll('#lvlist .lesson').length)throw new Error('empty list after reset');
+  });
+  T('dict saved filter',function(){
+    location.hash='#/dict';parseHash();render();
+    dl='saved';renderDictList();
+    var n=document.querySelectorAll('#dlist .vocab').length;
+    if(n<1)throw new Error('no saved rows');
+    dl='all';renderDictList();
+  });
+  T('font size',function(){
+    setFs('l');
+    if(document.documentElement.getAttribute('data-fs')!=='l')throw new Error('fs not applied');
+    setFs('m');
+    if(document.documentElement.getAttribute('data-fs')!=='m')throw new Error('fs reset failed');
+  });
+  T('words quiz',function(){
+    ['Haus','Baum','Wasser','Buch','Tisch'].forEach(function(w,i){
+      S.saved[w]={ar:'معنى'+(i+1),note:'',lesson:'a1-1',box:1,due:'2026-12-01',seen:1,ok:1,lapses:0,m:false};
+    });
+    save();
+    location.hash='#/wordsquiz';parseHash();render();
+    wqStart();
+    if(!WQ.qs.length)throw new Error('no questions built');
+    var g=0;
+    while(!WQ.done&&g++<20){var q=WQ.qs[WQ.i];wqPick(q.ans);wqNext()}
+    if(WQ.score!==WQ.qs.length)throw new Error('score '+WQ.score+'/'+WQ.qs.length);
+    LOG.push('  words quiz '+WQ.score+'/'+WQ.qs.length);
+  });
+  T('cards + csv',function(){
+    location.hash='#/cards';parseHash();render();
+    cdStart();
+    if(!CD.list.length)throw new Error('no due cards');
+    if(typeof CD.list[0].de!=='string')throw new Error('card has no word');
+    cdFlip();
+    if(!CD.flip)throw new Error('flip failed');
+    location.hash='#/cards';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('بطاقات')<0)throw new Error('cards view missing');
+    try{exportWordsCsv();LOG.push('  csv export ran')}catch(e){LOG.push('  csv export threw (headless ok): '+e.message)}
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}

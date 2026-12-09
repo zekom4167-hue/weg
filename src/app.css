@@ -431,3 +431,19 @@ html[data-theme="light"] .idtxt span{color:#7b8290}
 .jrow .jt em{font-size:11.5px;color:var(--muted);font-style:normal}
 .jrow .jg{color:var(--muted);flex:0 0 auto}
 #dlist .vocab,#jres .jrow{content-visibility:auto;contain-intrinsic-size:auto 58px}
+
+/* ---------- v6.7: حجم الخط · بطاقات · ×3 ---------- */
+html[data-fs="l"] body{font-size:17.5px}
+html[data-fs="l"] .small{font-size:13.2px}
+html[data-fs="l"] .vocab .w b{font-size:17px}
+html[data-fs="l"] .ltitle{font-size:20px}
+html[data-fs="s"] body{font-size:14.5px}
+html[data-fs="s"] .small{font-size:11.4px}
+html[data-fs="s"] .vocab .w b{font-size:14.5px}
+.speak.x3{font-size:11px;font-weight:800;color:var(--gold);letter-spacing:-.5px}
+.flipcard{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;margin-top:14px;
+  padding:26px 18px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:center}
+.flipcard .fcw{font-size:34px;font-weight:800;color:var(--ink);line-height:1.3}
+.flipcard .fca{font-size:24px;font-weight:700;color:var(--gold);margin-top:12px}
+.flipcard .fcn{font-size:14px;color:var(--muted);margin-top:8px}
+.flipcard .fch{font-size:13px;color:var(--muted);margin-top:14px}

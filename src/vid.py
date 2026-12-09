@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'تحديث أسرع', 76, GOLD2)
-    ar(img, 1150, 'أوصل لأي درس أو كلمة في ثانية', 44, MUT, reg=True)
+    ar(img, 1020, 'عشر تحسينات', 76, GOLD2)
+    ar(img, 1150, 'مراجعة أذكى وتنقّل أسرع', 44, MUT, reg=True)
     return img
 
 
@@ -160,15 +160,17 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/02-home.png', 4.5),
-    ('shot', f'{SHOTS}/17-jump-query.png', 5.0),
-    ('shot', f'{SHOTS}/18-dict.png', 4.5),
+    ('shot', f'{SHOTS}/02-home.png', 4.0),
+    ('shot', f'{SHOTS}/19-mis.png', 5.0),
+    ('shot', f'{SHOTS}/20-cards.png', 5.0),
+    ('shot', f'{SHOTS}/22-level-search.png', 4.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
     f'{SHOTS}/02-home.png': 'بحث فوري من أول الرئيسية',
-    f'{SHOTS}/17-jump-query.png': 'اكتب اسم الدرس أو الكلمة وتوصل في ثانية',
-    f'{SHOTS}/18-dict.png': 'القاموس أخف وأسرع على الموبايل',
+    f'{SHOTS}/19-mis.png': 'كل غلطة بتتسجل في «أخطائي»',
+    f'{SHOTS}/20-cards.png': 'بطاقات مراجعة تقلبها بإيدك',
+    f'{SHOTS}/22-level-search.png': 'دوّر على أي درس جوه المستوى',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

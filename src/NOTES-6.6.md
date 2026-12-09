@@ -50,3 +50,17 @@ d5857099c939039f10de43eefa1b6ed8، الفيديو 9e9c2ad0…، sw.js 97352a8f�
 - بند الروبماپ الفاضي الوحيد: 50 «النسخة الكاملة» → 6.7.
 - 6.8 / 6.9 / 7.0 محتاجين بنود جديدة في `ROADMAP_RAW` (بعد 50) أو يبقوا إصدارات صقل/اختبار نهائي.
 - التقارير: واحد كل ١٠ نسخ — الجاي عند 7.0 (بيغطي 6.1→7.0). مفيش رسالة اتبعتت لـMain عن 6.6.
+
+## إصلاح حرج: الـAPK ما كانش بيتثبت (2026-12-09 23:33)
+- محمد جرّب يثبّت Weg 6.5 وأندرويد رفض: «هذه الحزمة غير متوافقة مع جهازك».
+- السبب: `apk/AndroidManifest.xml` ما كانش فيه `<uses-sdk>` خالص → targetSdkVersion افتراضي = 1،
+  وaapt كان بيضيف صلاحيات قديمة لوحده (WRITE_EXTERNAL_STORAGE / READ_PHONE_STATE «targetSdkVersion < 4»).
+  أندرويد 14+ بيرفض تثبيت أي تطبيق targetSdk < 23.
+- الإصلاح: `<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34"/>` + إعادة بناء وتوقيع.
+- اتأكدت من الملف المنشور: aapt sdkVersion:'21' targetSdkVersion:'34'، xmltree 0x15/0x22،
+  مفيش lib/*.so (يعني مفيش قيد ABI — universal)، التوقيع v1+v2+v3 بنفس شهادة Weg.
+- نُشرت تحت نفس اللينك (6.6/versionCode 57): md5 بقى 516ecb59609d3360e1c84e1b69d2bf02 (كان d5857099…)،
+  381,467 بايت، commit 0a083966. اتأكدت 200 من Weg-6.6.apk وWeg-latest.apk.
+- **درس دائم**: أي APK جديد لازم `aapt dump badging | grep sdkVersion` يطلّع 21 و34 قبل النشر.
+- باقي التطبيقات سليمة (اتفحصت من اللينكات اللايف): Andiamo 1.52 (21/33)، Bonjour 1.15.0 (21/33)،
+  Khatwa 3.84 (21/33) — كلهم بدون مكتبات native. Weg كان الوحيد المعطوب.

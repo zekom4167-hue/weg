@@ -66,7 +66,7 @@ ROADMAP_DONE = {28,49,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,29,30,3
 ROADMAP = [[r[0], r[1], r[2], int(r[0]) in ROADMAP_DONE] for r in ROADMAP_RAW]
 
 data = {
- "version": "6.6",
+ "version": "6.7",
  "levels": data_extra.LEVELS,
  "lessons": lessons,
  "verbs": data_extra.VERBS,
