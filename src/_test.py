@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -166,6 +166,17 @@ setTimeout(function(){
     location.hash='#/cards';parseHash();render();
     if(document.getElementById('main').innerHTML.indexOf('بطاقات')<0)throw new Error('cards view missing');
     try{exportWordsCsv();LOG.push('  csv export ran')}catch(e){LOG.push('  csv export threw (headless ok): '+e.message)}
+  });
+  T('final review',function(){
+    location.hash='#/final';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('المراجعة النهائية')<0||h.indexOf('اختبار نهائي')<0)throw new Error('final view incomplete');
+    fqStart();
+    if(FQ.qs.length<5)throw new Error('too few questions '+FQ.qs.length);
+    var g=0;
+    while(!FQ.done&&g++<30){var q=FQ.qs[FQ.i];fqPick(q.ans);fqNext()}
+    if(FQ.score!==FQ.qs.length)throw new Error('score '+FQ.score+'/'+FQ.qs.length);
+    LOG.push('  final quiz '+FQ.score+'/'+FQ.qs.length);
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}

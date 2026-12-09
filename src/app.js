@@ -347,6 +347,119 @@ function lvRows(id){
 }
 function renderLvList(id){const el=$('#lvlist');if(el)el.innerHTML=lvRows(id)}
 
+/* ---------- v6.8: المراجعة النهائية ---------- */
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+function wordQuestion(w,pool){
+  const uniq=[];
+  pool.forEach(function(a){if(a&&a!==w.ar&&uniq.indexOf(a)<0)uniq.push(a)});
+  if(uniq.length<3)return null;
+  const wrong=[];
+  while(wrong.length<3&&uniq.length)wrong.push(uniq.splice(Math.floor(Math.random()*uniq.length),1)[0]);
+  const opts=shuffleArr([w.ar].concat(wrong));
+  return {q:'إيه معنى الكلمة دي؟',word:w.de,opts:opts,ans:opts.indexOf(w.ar)};
+}
+function finalBuild(){
+  const ws=savedWords().filter(function(w){return w.ar});
+  const pool=ws.map(function(w){return w.ar});
+  misArr().forEach(function(m){if(m.ch)pool.push(m.ch)});
+  const qs=[];
+  // 1) إعادة أسئلة الأخطاء
+  shuffleArr(misArr().filter(function(m){return m.q&&m.c})).slice(0,6).forEach(function(m){
+    const uniq=[];
+    pool.forEach(function(a){if(a&&a!==m.c&&uniq.indexOf(a)<0)uniq.push(a)});
+    if(uniq.length<3)return;
+    const wrong=[];
+    while(wrong.length<3&&uniq.length)wrong.push(uniq.splice(Math.floor(Math.random()*uniq.length),1)[0]);
+    const opts=shuffleArr([m.c].concat(wrong));
+    qs.push({q:m.q,word:'',opts:opts,ans:opts.indexOf(m.c)});
+  });
+  // 2) كلمات محفوظة
+  shuffleArr(ws.slice()).slice(0,10).forEach(function(w){
+    const q=wordQuestion(w,pool);
+    if(q)qs.push(q);
+  });
+  // 3) أسئلة من دروس مختلفة لو النتيجة قليلة
+  if(qs.length<20){
+    const ex=[];
+    LESSONS.forEach(function(l){(l.ex||[]).forEach(function(e){
+      if(e.k==='mcq'&&e.o&&e.o.length>1&&e.q)ex.push({q:e.q,word:'',opts:e.o.slice(),ans:e.a});
+    })});
+    shuffleArr(ex).slice(0,20-qs.length).forEach(function(q){qs.push(q)});
+  }
+  return shuffleArr(qs).slice(0,20);
+}
+let FQ={qs:[],i:0,ans:null,score:0,done:false};
+function fqStart(){FQ={qs:finalBuild(),i:0,ans:null,score:0,done:false};window.scrollTo(0,0);render()}
+function fqPick(j){
+  if(FQ.ans!==null)return;
+  FQ.ans=j;
+  const q=FQ.qs[FQ.i];
+  if(j===q.ans)FQ.score++;
+  else addMis('fq|'+q.q,q.q,q.opts[q.ans],q.opts[j],'المراجعة النهائية');
+  render();
+}
+function fqNext(){
+  if(FQ.i+1>=FQ.qs.length){FQ.done=true;S.xp+=FQ.score*4;save();window.scrollTo(0,0);render();return}
+  FQ.i++;FQ.ans=null;window.scrollTo(0,0);render();
+}
+function viewFinal(){
+  const due=dueObjs().length, saved=savedWords().length, mis=misArr().length;
+  const weak=LESSONS.filter(function(l){const q=qzBest(l.id);return q!==null&&q<5}).length;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">المراجعة النهائية</h2>
+    <p class="lsub">كل اللي ذاكرته في مكان واحد — جرّب نفسك قبل ما تكمّل</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div class="rowline"><b>كلمات محفوظة</b><span>${saved}</span></div>
+    <div class="rowline"><b>مستحقة للمراجعة</b><span>${due}</span></div>
+    <div class="rowline"><b>أخطاء مسجّلة</b><span>${mis}</span></div>
+    <div class="rowline"><b>دروس بدرجة أقل من ٥/٥</b><span>${weak}</span></div>
+    <div class="rowline"><b>الدروس المكتملة</b><span>${totalDone()} من ${LESSONS.length}</span></div>
+  </div>
+  <button class="btn gold" style="margin-top:14px;width:100%" onclick="fqStart()">${ic('target',16)} اختبار نهائي · ٢٠ سؤال</button>
+  <p class="small" style="margin-top:8px">الأسئلة بتتجمّع من أخطائك ومن الكلمات اللي حفظتها ومن دروس المستويات كلها.</p>
+  <div class="actions" style="margin-top:12px">
+    <button class="btn ghost" onclick="go('mis')">أخطائي</button>
+    <button class="btn ghost" onclick="go('cards')">بطاقات المراجعة</button>
+    <button class="btn ghost" onclick="go('review')">مراجعة الكلمات</button>
+  </div>
+  </div>`;
+}
+function viewFinalTest(){
+  const n=FQ.qs.length;
+  if(!n)return `<div class="wrap"><div class="card tight"><p class="small">مفيش أسئلة كفاية لسه — احفظ كلمات من الدروس الأول.</p></div>
+    <button class="btn" style="margin-top:12px" onclick="go('final')">رجوع</button></div>`;
+  if(FQ.done){
+    const p=pct(FQ.score,n);
+    return `<div class="wrap center" style="padding-top:24px">
+    <div style="color:${FQ.score>=Math.ceil(n*0.8)?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic(FQ.score>=Math.ceil(n*0.8)?'check':'target',50)}</div>
+    <h2 style="margin:10px 0 2px">${FQ.score} من ${n}</h2>
+    <p class="small">${FQ.score===n?'تمام — جاهز للخطوة اللي بعدها':FQ.score>=Math.ceil(n*0.8)?'نتيجة كويسة، راجع الغلطات وخلاص':'راجع أخطاءك وكلماتك وبعدين جرّب تاني'}</p>
+    <div class="bar" style="margin:12px 0 8px"><i style="width:${p}%"></i></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn ghost" onclick="fqStart()">${ic('refresh',15)} أعد الاختبار</button>
+      <button class="btn" onclick="go('mis')">شوف أخطائي</button>
+    </div></div>`;
+  }
+  const q=FQ.qs[FQ.i],answered=FQ.ans!==null,right=answered&&FQ.ans===q.ans;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('final')">›</button>
+    <div><h2 class="ltitle" style="font-size:18px">الاختبار النهائي</h2><p class="lsub">سؤال ${FQ.i+1} من ${n}</p></div></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${pct(FQ.i,n)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p style="font-size:15px;margin:2px 0 0">${esc(q.q)}</p>
+    ${q.word?`<div class="center" style="margin:12px 0 2px"><span style="font-size:26px;font-weight:800;direction:ltr">${esc(q.word)}</span></div>`:''}
+    <div style="margin-top:12px">${q.opts.map(function(o,j){
+      let cls='qopt';
+      if(answered){if(j===q.ans)cls+=' good';else if(j===FQ.ans)cls+=' bad'}
+      return `<button class="${cls}" onclick="fqPick(${j})" ${answered?'disabled':''}>${esc(o)}</button>`;
+    }).join('')}</div>
+  </div>
+  ${answered?`<div class="card tight center" style="margin-top:10px"><b style="color:${right?'var(--ok)':'var(--bad)'}">${right?'صح':'الغلط اتسجل في أخطائي'}</b></div>
+  <button class="btn" style="margin-top:12px;width:100%" onclick="fqNext()">${FQ.i+1>=n?'شوف النتيجة':'السؤال اللي بعده'}</button>`:''}
+  </div>`;
+}
+
 /* ---------- router ---------- */
 let route={v:'home',id:null};
 function go(v,id){route={v,id};location.hash='#/'+v+(id?'/'+id:'');window.scrollTo(0,0);render()}
@@ -1076,6 +1189,7 @@ function viewMore(){
     [ic('speaker',20),'عبارات جاهزة','جمل للكلام والكتابة والامتحان','phrases'],
     [ic('abc',20),'الأفعال الشاذة','أهم تلات صيغ لكل فعل','irregular'],
     [ic('map',20),'خطة ٣٠ يوم','من A1 لـ B1 — درس كل يوم','plan'],
+    [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
     [ic('target',20),'أخطائي','كل سؤال غلطت فيه — راجعه','mis'],
     [ic('star',20),'اختبار كلماتي','١٠ أسئلة من الكلمات اللي حفظتها','wordsquiz'],
     [ic('refresh',20),'بطاقات المراجعة','اقلب البطاقة وراجع المستحق','cards'],
@@ -4821,6 +4935,8 @@ function render(){
   else if(v==='mis')html=viewMis();
   else if(v==='wordsquiz')html=viewWordsQuiz();
   else if(v==='cards')html=viewCards();
+  else if(v==='final')html=viewFinal();
+  else if(v==='finaltest')html=viewFinalTest();
   else html=viewHome();
   $('#main').innerHTML=offlineBar()+html;
   $('#hdr').innerHTML=header();
