@@ -3,6 +3,7 @@ import json, sys, importlib, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import data_tracks
+import data_goethe_a1, data_goethe_a2, data_goethe_b1
 import data_a1, data_a1x, data_a2, data_a2x, data_b1, data_b1x, data_b2, data_b2x, data_c1, data_c1x, data_c2, data_c2x, data_extra
 
 TRACK_LESSONS = [l for t in data_tracks.TRACKS for l in t["lessons"]]
@@ -61,11 +62,11 @@ ROADMAP_RAW = [
  ["50","النسخة الكاملة","كل المحتوى والامتحانات والمراجعة النهائية"]
 ]
 
-ROADMAP_DONE = {28,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,29,30,31,32,34,35,36,40,42,43,20,22,23,24,25,26,27,46,47,48,37,38,39,41,44,45}
+ROADMAP_DONE = {28,49,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,29,30,31,32,34,35,36,40,42,43,20,22,23,24,25,26,27,46,47,48,37,38,39,41,44,45}
 ROADMAP = [[r[0], r[1], r[2], int(r[0]) in ROADMAP_DONE] for r in ROADMAP_RAW]
 
 data = {
- "version": "6.4",
+ "version": "6.6",
  "levels": data_extra.LEVELS,
  "lessons": lessons,
  "verbs": data_extra.VERBS,
@@ -75,6 +76,7 @@ data = {
  "tips": data_extra.TIPS,
  "roadmap": ROADMAP,
  "tracks": data_tracks.TRACKS,
+ "goethe": {"A1": data_goethe_a1.G, "A2": data_goethe_a2.G, "B1": data_goethe_b1.G},
  "doneCount": len(ROADMAP_DONE),
 }
 
@@ -116,8 +118,10 @@ if errors:
     sys.exit(1)
 
 here = os.path.dirname(os.path.abspath(__file__))
-css = open(os.path.join(here,"app.css"),encoding="utf-8").read()
-js = open(os.path.join(here,"app.js"),encoding="utf-8").read()
+cssf = os.path.join(here,"app.min.css" if os.path.exists(os.path.join(here,"app.min.css")) else "app.css")
+css = open(cssf,encoding="utf-8").read()
+jsf = os.path.join(here,"app.min.js" if os.path.exists(os.path.join(here,"app.min.js")) else "app.js")
+js = open(jsf,encoding="utf-8").read()
 shell = open(os.path.join(here,"shell.html"),encoding="utf-8").read()
 blob = json.dumps(data, ensure_ascii=False, separators=(",",":"))
 html = shell.replace("{{CSS}}",css).replace("{{JS}}",js).replace("{{DATA}}",blob)

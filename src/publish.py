@@ -14,10 +14,15 @@ BASE = "/downloads/weg"
 FILES = [
     ("index.html", f"{BASE}/index.html"),
     ("sw.js", f"{BASE}/sw.js"),
-    (f"download/Weg-{V}.apk", f"{BASE}/apk/Weg-{V}.apk"),
-    ("download/Weg-latest.apk", f"{BASE}/apk/Weg-{V}.apk"),
-    (f"download/weg-promo-v{V}.mp4", f"{BASE}/vid/weg-promo-v{V}.mp4"),
 ]
+# الـAPK بيترفع بس لو اتبني واتوقّع فعلاً في النسخة دي
+_apk = f"{BASE}/apk/Weg-{V}.apk"
+if os.path.exists(_apk):
+    FILES.append((f"download/Weg-{V}.apk", _apk))
+    FILES.append(("download/Weg-latest.apk", _apk))
+else:
+    print(f"NOTE: no APK for {V} — publishing web only")
+FILES.append((f"download/weg-promo-v{V}.mp4", f"{BASE}/vid/weg-promo-v{V}.mp4"))
 
 
 def api(method, path, body=None):

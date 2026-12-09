@@ -1,0 +1,85 @@
+# -*- coding: utf-8 -*-
+import io, json, os, sys, subprocess, collections
+sys.path.insert(0, '/downloads/weg/src')
+import data_a1, data_a1x, data_a2, data_a2x, data_b1, data_b1x, data_b2, data_b2x, data_c1, data_c1x, data_c2, data_c2x
+L = data_a1.L + data_a1x.L + data_a2.L + data_a2x.L + data_b1.L + data_b1x.L + data_b2.L + data_b2x.L + data_c1.L + data_c1x.L + data_c2.L + data_c2x.L
+by = collections.defaultdict(list)
+for l in L:
+    by[l['level']].append(l)
+print({k: len(v) for k, v in by.items()})
+html = io.open('/downloads/weg/src/index.html', encoding='utf-8').read()
+anchor = '<script>\nconst DATA = '
+assert html.count(anchor) == 1
+out = '/tmp/shots'
+os.makedirs(out, exist_ok=True)
+
+
+def seed(done_levels=(), extra_saved=0, name='', qz=0):
+    done = {}; doneAt = {}
+    for lv in done_levels:
+        for l in by[lv]:
+            done[l['id']] = True
+            doneAt[l['id']] = '2026-12-%02d' % (3 + len(doneAt) % 5)
+    saved = {}; n = 0
+    for l in L:
+        for v in l['vocab']:
+            if n >= extra_saved:
+                break
+            saved[v[0]] = {'ar': v[1], 'note': v[2], 'lesson': l['id'], 'box': (n % 6) + 1,
+                           'due': ('2026-12-09' if n % 3 else '2026-12-%02d' % (10 + n % 5)),
+                           'seen': 3, 'ok': 2, 'lapses': (1 if n % 7 == 0 else 0), 'm': (n % 9 == 0)}
+            n += 1
+        if n >= extra_saved:
+            break
+    st = {'done': done, 'saved': saved, 'xp': 1240, 'streak': 6, 'lastDay': '2026-12-09',
+          'theme': 'dark', 'tmode': 'dark', 'ex': {}, 'rate': 0.92, 'qz': {}, 'qzTry': {},
+          'doneAt': doneAt, 'gex': {}, 'name': name}
+    if qz:
+        i = 0
+        for l in L:
+            if i >= qz:
+                break
+            st['qz'][l['id']] = [5, 4, 5, 3][i % 4]
+            i += 1
+    return st
+
+
+shots = [
+    ('01-splash', '', dict(done_levels=['A1'], extra_saved=24), '?splash=1'),
+    ('02-home', '#/home', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('03-progress', '#/progress', dict(done_levels=['A1'], extra_saved=24, qz=30), ''),
+    ('04-review', '#/review', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('05-lesson-quiz', '#/lesson/a1-2/5', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('06-cert', '#/cert/A1', dict(done_levels=['A1'], extra_saved=24, name='محمد ماجد', qz=30), ''),
+    ('07-goethe', '#/goethe', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('08-gexam', '#/gexam/A1', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('09-offline', '#/offline', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('10-about', '#/about', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('11-more', '#/more', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('12-level', '#/level/A1', dict(done_levels=['A1'], extra_saved=24, qz=30), ''),
+    ('13-gexam-run', '#/gexam/A1', dict(done_levels=['A1'], extra_saved=24), '', 'setTimeout(function(){gxStart("A1")},60)'),
+    ('14-gexam-result', '#/gexam/A1', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){GEX.phase="intro";gxStart("A1");var g=0;while(GEX.phase==="run"&&g++<400){var it=GXD[GEX.sec][GEX.i];if(it.opts){gxPick(it.a)}else{for(var j=0;j<it.crit.length;j++)gxSelf(GEX.sec,GEX.i,j)}gxNextItem()}window.scrollTo(0,0);render()},60)'),
+    ('16-jump', '#/jump', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('17-jump-query', '#/jump', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){location.hash="#/jump";parseHash();jq="Haus";render()},60)'),
+    ('18-dict', '#/dict', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('15-lesson-quiz-answered', '#/lesson/a1-2/5', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){iqPick(0)},60)'),
+]
+for spec in shots:
+    name, hashq, seedkw, query = spec[0], spec[1], spec[2], spec[3]
+    extra = spec[4] if len(spec) > 4 else ''
+    st = seed(**seedkw)
+    inj = '<script>try{localStorage.setItem("weg_state_v1",%s)}catch(e){}</script>\n' % json.dumps(json.dumps(st, ensure_ascii=False))
+    h = html.replace(anchor, inj + anchor, 1)
+    if extra:
+        h = h.replace('</body>', '<script>'+extra+'</script></body>', 1)
+    p = os.path.join(out, name + '.html')
+    io.open(p, 'w', encoding='utf-8').write(h)
+    url = 'file://' + p + query + hashq
+    subprocess.run(['google-chrome', '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+                    '--force-device-scale-factor=1', '--window-size=540,1250',
+                    '--virtual-time-budget=4000', '--screenshot=' + os.path.join(out, name + '.png'), url],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+    print(name, os.path.getsize(os.path.join(out, name + '.png')))
