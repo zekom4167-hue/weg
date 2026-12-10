@@ -752,6 +752,40 @@ setTimeout(function(){
     S.ssent={};save();
     LOG.push('  sentences filter ok');
   });
+  T('listening quiz',function(){
+    LQ={on:false,list:[],i:0,pick:-1,ok:0,no:0,done:false};
+    lqStart();
+    if(route.v!=='lquiz')throw new Error('route '+route.v);
+    if(LQ.list.length!==8)throw new Error('items '+LQ.list.length);
+    var it=LQ.list[0];
+    if(it.opts.length!==4)throw new Error('opts '+it.opts.length);
+    if(it.opts[it.ans]!==it.ar)throw new Error('answer mismatch');
+    lqPick(it.ans);
+    if(LQ.ok!==1)throw new Error('ok '+LQ.ok);
+    if(document.getElementById('main').innerHTML.indexOf('lqNext')<0)throw new Error('next missing');
+    lqNext();
+    if(LQ.i!==1)throw new Error('i '+LQ.i);
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('lqPick')<0)throw new Error('options missing');
+    LOG.push('  listening quiz ok');
+  });
+  T('verb prepositions',function(){
+    if(VPREP.length<20)throw new Error('pool '+VPREP.length);
+    location.hash='#/vprep';parseHash();render();
+    var h0=document.getElementById('main').innerHTML;
+    if(h0.indexOf('vpStart')<0)throw new Error('start button missing');
+    vpStart();
+    if(!VP.on||VP.list.length!==10)throw new Error('quiz list '+VP.list.length);
+    var it=VP.list[0];
+    if(it.opts.length!==4)throw new Error('opts '+it.opts.length);
+    if(it.opts[it.ans]!==it.x.p)throw new Error('answer mismatch');
+    vpPick(it.ans);
+    if(VP.ok!==1)throw new Error('ok '+VP.ok);
+    VP.on=false;render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('warten')<0)throw new Error('list missing');
+    LOG.push('  verb prepositions ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

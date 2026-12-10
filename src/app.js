@@ -1785,6 +1785,175 @@ function viewSents(){
   </div>`;
 }
 
+/* ---------- v8.5: استماع واختار المعنى + أفعال مع حروف الجر (بنود 93-94) ---------- */
+let LQ = {on: false, list: [], i: 0, pick: -1, ok: 0, no: 0, done: false};
+function lqStart(){
+  const pool = sdPool();
+  if (pool.length < 8) { toast('محتاج جمل أكتر'); return }
+  const done = S.done || {};
+  const mine = pool.filter(function(x){ return done[x.lid] });
+  const src = mine.length >= 8 ? mine : pool;
+  const pick = shuffleArr(src.slice()).slice(0, 8);
+  const list = pick.map(function(x){
+    const seen = {};
+    seen[x.ar] = 1;
+    const others = [];
+    shuffleArr(pool.filter(function(p){ return p.de !== x.de })).forEach(function(p){
+      if (others.length >= 3 || seen[p.ar]) return;
+      seen[p.ar] = 1;
+      others.push(p.ar);
+    });
+    const opts = shuffleArr([x.ar].concat(others));
+    return {de: x.de, ar: x.ar, opts: opts, ans: opts.indexOf(x.ar), lid: x.lid};
+  });
+  LQ = {on: true, list: list, i: 0, pick: -1, ok: 0, no: 0, done: false};
+  if (route.v !== 'lquiz') { go('lquiz'); return }
+  speak(list[0].de); render();
+}
+function lqStop(){ LQ = {on: false, list: [], i: 0, pick: -1, ok: 0, no: 0, done: false}; render() }
+function lqHear(){ const it = LQ.list[LQ.i]; if (it) speak(it.de) }
+function lqPick(j){
+  if (LQ.pick >= 0) return;
+  const it = LQ.list[LQ.i];
+  if (!it) return;
+  LQ.pick = j;
+  if (j === it.ans) { LQ.ok++; logInc('q') } else { LQ.no++ }
+  render();
+}
+function lqNext(){
+  if (LQ.i + 1 >= LQ.list.length) { LQ.done = true; render(); return }
+  LQ.i++; LQ.pick = -1; window.scrollTo(0, 0); speak(LQ.list[LQ.i].de); render();
+}
+function viewLQuiz(){
+  const l = LQ.list;
+  if (!l.length) {
+    return `<div class="wrap"><div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">استماع واختار المعنى</h2></div></div>
+      <div class="card tight" style="margin-top:12px"><p class="small">تسمع جملة من حوارات الدروس وتختار الترجمة الصح من أربع. ٨ جمل في الجلسة.</p></div>
+      <button class="btn gold" style="margin-top:12px" onclick="lqStart()">${ic('speaker', 16)} ابدأ ٨ جمل</button></div>`;
+  }
+  if (LQ.done) {
+    const tot = LQ.ok + LQ.no;
+    return `<div class="wrap"><div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">استماع واختار المعنى</h2><p class="lsub">النتيجة</p></div></div>
+      <div class="card" style="margin-top:12px;text-align:center">
+        <div style="font-size:34px;font-weight:800;color:var(--gold)">${LQ.ok}/${tot}</div>
+        <p class="small" style="margin-top:6px">${LQ.no ? `فيه ${LQ.no} جملة تسمعها تاني` : 'كله صح — سمعك بقى أحسن'}</p>
+        <button class="btn gold" style="margin-top:12px" onclick="lqStart()">جلسة تانية</button>
+      </div></div>`;
+  }
+  const it = l[LQ.i];
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">استماع واختار المعنى</h2><p class="lsub">${LQ.i + 1} من ${l.length}</p></div></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${pct(LQ.i, l.length)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small">اسمع الجملة واختار الترجمة الصح</p>
+    <button class="btn gold" style="margin-top:12px" onclick="lqHear()">${ic('speaker', 16)} اسمع تاني</button>
+    <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+      ${it.opts.map(function(o, j){
+        const st = LQ.pick < 0 ? 'ghost' : (j === it.ans ? 'gold' : 'ghost');
+        const mark = LQ.pick < 0 ? '' : (j === it.ans ? ' ✓' : (j === LQ.pick ? ' ✗' : ''));
+        return `<button class="btn ${st}" ${LQ.pick >= 0 ? 'disabled' : ''} onclick="lqPick(${j})">${esc(o)}${mark}</button>`;
+      }).join('')}
+    </div>
+    ${LQ.pick >= 0 ? `<div class="fb ${LQ.pick === it.ans ? 'ok' : 'bad'}">${LQ.pick === it.ans ? '✓ صح' : '✗ الصح: ' + esc(it.ar)}</div>
+      <p class="small" style="direction:ltr;text-align:start;margin-top:8px;font-weight:700">${esc(it.de)}</p>` : ''}
+  </div>
+  ${LQ.pick >= 0 ? `<button class="btn" style="margin-top:12px" onclick="lqNext()">${LQ.i + 1 >= l.length ? 'شوف النتيجة' : 'الجملة اللي بعدها'}</button>` : ''}
+  </div>`;
+}
+
+const VPREP = [
+  {v: 'warten', p: 'auf', c: 'Akk', ex: 'Ich warte auf den Bus.', ar: 'بستنى الأتوبيس'},
+  {v: 'sich freuen', p: 'auf', c: 'Akk', ex: 'Ich freue mich auf den Urlaub.', ar: 'متحمس للأجازة'},
+  {v: 'sich freuen', p: 'über', c: 'Akk', ex: 'Ich freue mich über dein Geschenk.', ar: 'مبسوط من هديتك'},
+  {v: 'denken', p: 'an', c: 'Akk', ex: 'Ich denke oft an dich.', ar: 'بفكر فيك كتير'},
+  {v: 'sich interessieren', p: 'für', c: 'Akk', ex: 'Er interessiert sich für Musik.', ar: 'مهتم بالمزيكا'},
+  {v: 'sich beschäftigen', p: 'mit', c: 'Dat', ex: 'Sie beschäftigt sich mit dem Projekt.', ar: 'مشغولة بالمشروع'},
+  {v: 'anfangen', p: 'mit', c: 'Dat', ex: 'Wir fangen mit der Arbeit an.', ar: 'بنبدأ بالشغل'},
+  {v: 'aufhören', p: 'mit', c: 'Dat', ex: 'Hör mit dem Lärm auf.', ar: 'بطل الدوشة'},
+  {v: 'sich ärgern', p: 'über', c: 'Akk', ex: 'Ich ärgere mich über den Stau.', ar: 'متضايق من الزحمة'},
+  {v: 'sich bewerben', p: 'um', c: 'Akk', ex: 'Er bewirbt sich um die Stelle.', ar: 'بيتقدم للوظيفة'},
+  {v: 'sich bewerben', p: 'bei', c: 'Dat', ex: 'Ich bewerbe mich bei der Firma.', ar: 'بتقدم للشركة'},
+  {v: 'gehören', p: 'zu', c: 'Dat', ex: 'Das gehört zu meiner Arbeit.', ar: 'ده جزء من شغلي'},
+  {v: 'sich erinnern', p: 'an', c: 'Akk', ex: 'Ich erinnere mich an den Tag.', ar: 'فاكر اليوم ده'},
+  {v: 'bitten', p: 'um', c: 'Akk', ex: 'Ich bitte um Hilfe.', ar: 'بطلب مساعدة'},
+  {v: 'sich bedanken', p: 'für', c: 'Akk', ex: 'Ich bedanke mich für die Hilfe.', ar: 'بشكر على المساعدة'},
+  {v: 'sich entscheiden', p: 'für', c: 'Akk', ex: 'Wir entscheiden uns für das Hotel.', ar: 'قررنا على الفندق'},
+  {v: 'teilnehmen', p: 'an', c: 'Dat', ex: 'Ich nehme an dem Kurs teil.', ar: 'بشارك في الكورس'},
+  {v: 'sich treffen', p: 'mit', c: 'Dat', ex: 'Ich treffe mich mit Freunden.', ar: 'بتقابل مع أصحابي'},
+  {v: 'sprechen', p: 'über', c: 'Akk', ex: 'Wir sprechen über das Problem.', ar: 'بنتكلم عن المشكلة'},
+  {v: 'sich kümmern', p: 'um', c: 'Akk', ex: 'Sie kümmert sich um die Kinder.', ar: 'بتهتم بالأطفال'}
+];
+let VP = {on: false, list: [], i: 0, pick: -1, ok: 0, no: 0, done: false};
+function vpStart(){
+  const preps = [];
+  VPREP.forEach(function(x){ if (preps.indexOf(x.p) < 0) preps.push(x.p) });
+  const list = shuffleArr(VPREP.slice()).slice(0, 10).map(function(x){
+    const others = shuffleArr(preps.filter(function(p){ return p !== x.p })).slice(0, 3);
+    const opts = shuffleArr([x.p].concat(others));
+    return {x: x, opts: opts, ans: opts.indexOf(x.p)};
+  });
+  VP = {on: true, list: list, i: 0, pick: -1, ok: 0, no: 0, done: false};
+  render();
+}
+function vpPick(j){
+  if (VP.pick >= 0) return;
+  const it = VP.list[VP.i];
+  if (!it) return;
+  VP.pick = j;
+  if (j === it.ans) { VP.ok++; logInc('q') } else { VP.no++ }
+  render();
+}
+function vpNext(){
+  if (VP.i + 1 >= VP.list.length) { VP.done = true; render(); return }
+  VP.i++; VP.pick = -1; window.scrollTo(0, 0); render();
+}
+function viewVPrep(){
+  const quiz = VP.on ? `<div class="card" style="margin-top:12px">
+    ${VP.done ? `<div style="text-align:center">
+      <div style="font-size:30px;font-weight:800;color:var(--gold)">${VP.ok}/${VP.ok + VP.no}</div>
+      <p class="small" style="margin-top:6px">${VP.no ? `راجع ${VP.no} فعل تاني` : 'كله صح'}</p>
+      <button class="btn gold" style="margin-top:12px" onclick="vpStart()">اختبر نفسك تاني</button>
+      <button class="btn ghost" style="margin-top:8px" onclick="VP.on=false;render()">شوف القايمة كلها</button>
+    </div>` : (function(){
+      const it = VP.list[VP.i];
+      return `<p class="small">${VP.i + 1} من ${VP.list.length} — الفعل ده بياخد أي حرف جر؟</p>
+      <div style="margin-top:10px;font-size:17px;font-weight:800;direction:ltr;text-align:start">${esc(it.x.v)} …</div>
+      <div style="margin-top:4px;font-size:14px">${esc(it.x.ar)}</div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+        ${it.opts.map(function(o, j){
+          const mark = VP.pick < 0 ? '' : (j === it.ans ? ' ✓' : (j === VP.pick ? ' ✗' : ''));
+          return `<button class="btn ${VP.pick < 0 ? 'ghost' : (j === it.ans ? 'gold' : 'ghost')}" ${VP.pick >= 0 ? 'disabled' : ''} onclick="vpPick(${j})">${esc(o)}${mark}</button>`;
+        }).join('')}
+      </div>
+      ${VP.pick >= 0 ? `<div class="fb ${VP.pick === it.ans ? 'ok' : 'bad'}">${VP.pick === it.ans ? '✓ صح' : '✗ الصح: ' + esc(it.x.p)}</div>
+        <p class="small" style="direction:ltr;text-align:start;margin-top:8px;font-weight:700">${esc(it.x.ex)}</p>
+        <p class="small">${esc(it.x.ar)} · ${esc(it.x.c)}</p>
+        <button class="btn" style="margin-top:12px" onclick="vpNext()">${VP.i + 1 >= VP.list.length ? 'شوف النتيجة' : 'اللي بعده'}</button>` : ''}`;
+    })()}
+  </div>` : '';
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">أفعال مع حروف الجر</h2>
+    <p class="lsub">${VPREP.length} فعل بحرف الجر الصح</p></div></div>
+  <div class="card tight" style="margin-top:12px"><p class="small">فيه أفعال ألماني معناها بيتغير حسب حرف الجر. القايمة دي أشهر الأفعال اللي بتتسأل في B1 وB2.</p></div>
+  ${VP.on ? '' : `<button class="btn gold" style="margin-top:12px" onclick="vpStart()">${ic('zap', 16)} اختبر نفسك — ١٠ أسئلة</button>`}
+  ${quiz}
+  ${VP.on && !VP.done ? '' : VPREP.map(function(x){
+    return `<div class="card tight" style="margin-top:10px">
+      <div style="display:flex;align-items:baseline;gap:8px;justify-content:space-between">
+        <div style="direction:ltr;text-align:start;font-weight:800;font-size:15px">${esc(x.v)} <span style="color:var(--gold)">${esc(x.p)}</span></div>
+        <div class="small">${esc(x.c)}</div>
+      </div>
+      <p class="small" style="margin-top:6px">${esc(x.ar)}</p>
+      <p class="small" style="direction:ltr;text-align:start;margin-top:4px">${esc(x.ex)}</p>
+    </div>`;
+  }).join('')}
+  </div>`;
+}
+
 function viewNotes(){
   const all=notesWordList().length+notesLessonList().length;
   return `<div class="wrap">
@@ -2149,6 +2318,8 @@ function viewMore(){
     [ic('pen',20),'إملاء بالسماع','تسمع الكلمة وتكتبها بالألماني','dictation'],
     [ic('pen',20),'إملاء الجمل','تسمع جملة كاملة وتكتبها','sdict'],
     [ic('star',20),'جمل محفوظة','احفط أي سطر من الحوارات واسمعه وقت ما تحب','sents'],
+    [ic('speaker',20),'استماع واختار المعنى','تسمع جملة وتختار الترجمة الصح','lquiz'],
+    [ic('abc',20),'أفعال مع حروف الجر','٢٠ فعل بحرف الجر الصح واختبار','vprep'],
     [ic('chart',20),'سجل جلسات المراجعة','كل جلسة بتاريخها ودقتها','rvlog'],
     [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
     [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
@@ -6408,6 +6579,8 @@ function render(){
   else if(v==='sdict')html=viewSDict();
   else if(v==='sents')html=viewSents();
   else if(v==='sscards')html=viewSsCards();
+  else if(v==='lquiz')html=viewLQuiz();
+  else if(v==='vprep')html=viewVPrep();
   else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);
