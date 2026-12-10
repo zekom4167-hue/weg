@@ -786,6 +786,35 @@ setTimeout(function(){
     if(h.indexOf('warten')<0)throw new Error('list missing');
     LOG.push('  verb prepositions ok');
   });
+  T('words in sentences',function(){
+    S.saved={};save();
+    var idx=ctxIndex();
+    var w=Object.keys(idx)[0];
+    if(!w)throw new Error('no ctx words');
+    S.saved[w]={ar:'x',note:'',lesson:idx[w].lid,box:1,due:today(),seen:0,ok:0,lapses:0,m:0};
+    save();
+    if(wctxRows().length!==1)throw new Error('rows '+wctxRows().length);
+    location.hash='#/wctx';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf(w)<0)throw new Error('word missing');
+    if(h.indexOf('\u0627\u0633\u0645\u0639')<0&&h.indexOf('speak')<0)throw new Error('hear missing');
+    S.saved={};save();
+    LOG.push('  words in sentences ok');
+  });
+  T('sentence note',function(){
+    S.ssent={};save();
+    var l=LESSONS[0];
+    ssToggleAt(l.id,0);
+    var de=String(l.dialog.lines[0][1]).trim();
+    ssNote(de,'\u0645\u0644\u0627\u062d\u0638\u0629 \u062a\u062c\u0631\u0628\u0629');
+    if(ssMap()[de].note!=='\u0645\u0644\u0627\u062d\u0638\u0629 \u062a\u062c\u0631\u0628\u0629')throw new Error('note not saved');
+    if(ssList()[0].note!=='\u0645\u0644\u0627\u062d\u0638\u0629 \u062a\u062c\u0631\u0628\u0629')throw new Error('list note missing');
+    if(sentsCsvTxt().indexOf('\u0645\u0644\u0627\u062d\u0638\u0629 \u062a\u062c\u0631\u0628\u0629')<0)throw new Error('note not in csv');
+    location.hash='#/sscards';parseHash();ssCardsStart();
+    if(document.getElementById('main').innerHTML.indexOf('ssnote')<0)throw new Error('note input missing');
+    S.ssent={};save();
+    LOG.push('  sentence note ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

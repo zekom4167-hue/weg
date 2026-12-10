@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة تمانية وخمسة', 76, GOLD2)
-    ar(img, 1150, 'استماع وأفعال مع حروف الجر', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة تمانية وستة', 76, GOLD2)
+    ar(img, 1150, 'كلماتك في جمل وملاحطاتك على الجمل', 42, MUT, reg=True)
     return img
 
 
@@ -160,13 +160,13 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/74-lquiz.png', 5.5),
-    ('shot', f'{SHOTS}/75-vprep.png', 5.5),
+    ('shot', f'{SHOTS}/76-wctx.png', 5.5),
+    ('shot', f'{SHOTS}/77-ssnote.png', 5.5),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/74-lquiz.png': 'تسمع الجملة وتختار معناها من أربع',
-    f'{SHOTS}/75-vprep.png': 'عشرين فعل بحرف الجر الصح',
+    f'{SHOTS}/76-wctx.png': 'كل كلمة حفظتها مع جملة من الدروس',
+    f'{SHOTS}/77-ssnote.png': 'اكتب ملاحطتك على أي جملة محفوظة',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

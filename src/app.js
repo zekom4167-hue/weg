@@ -1598,7 +1598,7 @@ function ssToggleAt(lid,i){
 function ssDel(de){delete ssMap()[de];save();render()}
 function ssList(){
   const m=ssMap();
-  return Object.keys(m).map(function(k){return {de:k,ar:m[k].ar||'',lid:m[k].lid||'',who:m[k].who||'',d:m[k].d||''}})
+  return Object.keys(m).map(function(k){return {de:k,ar:m[k].ar||'',lid:m[k].lid||'',who:m[k].who||'',d:m[k].d||'',note:m[k].note||''}})
     .sort(function(a,b){return a.d<b.d?1:(a.d>b.d?-1:0)});
 }
 function ssPlayAll(){
@@ -1645,6 +1645,8 @@ function viewSsCards(){
       <button class="btn ghost" onclick="speak('${esc(x.de)}')">${ic('speaker',16)} اسمع</button>
       ${SSC.flip?'':`<button class="btn gold" onclick="ssCardsFlip()">${ic('eye',16)} اعرض الترجمة</button>`}
     </div>
+    <input class="inp" id="ssnote" style="margin-top:12px" placeholder="ملاحظتك على الجملة…" value="${esc(x.note || '')}">
+    <button class="btn ghost sm" style="margin-top:8px" onclick="ssNote('${esc(x.de)}',document.getElementById('ssnote').value)">احفظ الملاحظة</button>
   </div>
   <div class="actions" style="margin-top:12px">
     ${i>0?`<button class="btn ghost" onclick="SSC.i=${i-1};SSC.flip=false;render()">اللي قبلها</button>`:''}
@@ -1698,10 +1700,10 @@ function sotdCard(){
   </div>`;
 }
 function sentsCsvTxt(){
-  const rows = [['الجملة', 'الترجمة', 'المستوى', 'الدرس', 'المتحدث', 'تاريخ الحفظ']];
+  const rows = [['الجملة', 'الترجمة', 'المستوى', 'الدرس', 'المتحدث', 'تاريخ الحفظ', 'ملاحظتي']];
   ssList().forEach(function(x){
     const ls = x.lid ? lesson(x.lid) : null;
-    rows.push([x.de, x.ar, ls ? ls.level : '', ls ? ls.de : '', x.who, x.d]);
+    rows.push([x.de, x.ar, ls ? ls.level : '', ls ? ls.de : '', x.who, x.d, x.note || '']);
   });
   return '\ufeff' + rows.map(function(r){
     return r.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"' }).join(',');
@@ -1740,6 +1742,7 @@ function ssRows(){
       <div style="flex:1;min-width:0">
         <p style="direction:ltr;text-align:start;font-weight:700;font-size:14px">${esc(x.de)}</p>
         <p class="small" style="margin-top:4px">${esc(x.ar)}</p>
+        ${x.note ? `<p class="small" style="margin-top:4px;color:var(--gold)">✎ ${esc(x.note)}</p>` : ''}
       </div>
       <button class="star" title="شيل الجملة" onclick="ssDel('${esc(x.de)}')">×</button>
     </div>
@@ -1952,6 +1955,48 @@ function viewVPrep(){
     </div>`;
   }).join('')}
   </div>`;
+}
+
+/* ---------- v8.6: كلماتي في جمل + ملاحظة على الجملة (بنود 95-96) ---------- */
+function wctxRows(){
+  const out = [];
+  Object.keys(S.saved || {}).forEach(function(k){
+    const c = ctxFor(k);
+    if (!c) return;
+    if (norm(c.de).indexOf(norm(k)) < 0) return;
+    out.push({w: k, c: c, ar: (normW(S.saved[k]).ar || '')});
+  });
+  return out.sort(function(a, b){ return a.w < b.w ? -1 : 1 });
+}
+function viewWCtx(){
+  const rows = wctxRows();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">كلماتي في جمل</h2>
+    <p class="lsub">${rows.length} كلمة بجملة من الحوارات</p></div></div>
+  ${rows.length ? `<div class="card tight" style="margin-top:12px"><p class="small">كل كلمة حفظتها ومعاها جملة حقيقية من الدروس — اسمعها وشوف الكلمة في مكانها.</p></div>
+    ${rows.map(function(r){ return `<div class="card tight" style="margin-top:10px">
+      <div style="display:flex;align-items:flex-start;gap:10px">
+        <div style="flex:1;min-width:0">
+          <p style="direction:ltr;text-align:start;font-weight:800;font-size:15px">${esc(r.w)}</p>
+          <p class="small" style="margin-top:2px">${esc(r.ar)}</p>
+          <p class="small" style="direction:ltr;text-align:start;margin-top:8px">${esc(r.c.de)}</p>
+          <p class="small" style="margin-top:2px">${esc(r.c.ar)}</p>
+        </div>
+        <button class="iconbtn" onclick="speak('${esc(r.c.de)}')">${ic('speaker', 16)}</button>
+      </div>
+      ${r.c.lid ? `<button class="btn ghost sm" style="margin-top:8px" onclick="go('lesson','${r.c.lid}')">افتح الدرس</button>` : ''}
+    </div>` }).join('')}`
+    : `<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش كلمات محفوظة ليها جمل في الحوارات. احفظ كلمات من الدروس الأول.</p></div>
+      <button class="btn" style="margin-top:12px" onclick="go('levels')">افتح المستويات</button>`}
+  </div>`;
+}
+function ssNote(de, note){
+  const m = ssMap(), k = String(de || '').trim();
+  if (!m[k]) return;
+  m[k].note = String(note || '').trim();
+  save();
+  toast(m[k].note ? 'الملاحظة اتحفظت' : 'الملاحظة اتشالت');
 }
 
 function viewNotes(){
@@ -2320,6 +2365,7 @@ function viewMore(){
     [ic('star',20),'جمل محفوظة','احفط أي سطر من الحوارات واسمعه وقت ما تحب','sents'],
     [ic('speaker',20),'استماع واختار المعنى','تسمع جملة وتختار الترجمة الصح','lquiz'],
     [ic('abc',20),'أفعال مع حروف الجر','٢٠ فعل بحرف الجر الصح واختبار','vprep'],
+    [ic('book',20),'كلماتي في جمل','كل كلمة حفظتها في جملة حقيقية من الدروس','wctx'],
     [ic('chart',20),'سجل جلسات المراجعة','كل جلسة بتاريخها ودقتها','rvlog'],
     [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
     [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
@@ -6581,6 +6627,7 @@ function render(){
   else if(v==='sscards')html=viewSsCards();
   else if(v==='lquiz')html=viewLQuiz();
   else if(v==='vprep')html=viewVPrep();
+  else if(v==='wctx')html=viewWCtx();
   else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);
