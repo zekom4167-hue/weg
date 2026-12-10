@@ -607,6 +607,47 @@ setTimeout(function(){
     endReview();
     LOG.push('  dict review queue=2');
   });
+  T('sentence dictation',function(){
+    var pool=sdPool();
+    if(pool.length<20)throw new Error('pool '+pool.length);
+    pool.slice(0,200).forEach(function(x){
+      var w=x.de.split(/\s+/).filter(Boolean);
+      if(w.length<4||w.length>12)throw new Error('bad length '+x.de);
+    });
+    if(sdNorm('Hallo, ich heiße Omar!')!==sdNorm('hallo ich heisse omar'))throw new Error('norm: '+sdNorm('Hallo, ich heiße Omar!'));
+    location.hash='#/sdict';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('\u0625\u0645\u0644\u0627\u0621 \u0627\u0644\u062c\u0645\u0644')<0)throw new Error('home missing');
+    sdStart();
+    if(!SD.on||SD.list.length!==6)throw new Error('start '+SD.list.length);
+    SD.val=SD.list[0].de;
+    sdCheck();
+    if(SD.ok!==1)throw new Error('ok '+SD.ok);
+    SD.val='xx yy zz';
+    sdCheck();
+    if(SD.no!==1)throw new Error('no '+SD.no);
+    for(var i=0;i<6&&!SD.done;i++){SD.val=SD.list[SD.i].de;sdCheck()}
+    if(!SD.done)throw new Error('not done');
+    if(document.getElementById('main').innerHTML.indexOf('\u0646\u062a\u064a\u062c\u0629 \u0625\u0645\u0644\u0627\u0621 \u0627\u0644\u062c\u0645\u0644')<0)throw new Error('result missing');
+    sdStop();
+    LOG.push('  sdict pool='+pool.length+' ok='+SD.ok);
+  });
+  T('mastered review',function(){
+    var a=allVocab()[0],b2=allVocab()[1];
+    S.saved={};
+    S.saved[a.de]={ar:a.ar,box:6,seen:9,ok:9,lapses:0,due:'2027-01-01',m:true,lesson:a.lesson};
+    S.saved[b2.de]={ar:b2.ar,box:3,seen:4,ok:3,lapses:1,due:'2026-12-12',m:false,lesson:b2.lesson};
+    save();
+    if(masteredCount()!==1)throw new Error('count '+masteredCount());
+    if(masteredList().length!==1||masteredList()[0]!==a.de)throw new Error('list');
+    location.hash='#/review';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('\u0631\u0627\u062c\u0639 \u0627\u0644\u0645\u062a\u0642\u0646\u0629')<0)throw new Error('button missing');
+    rvMastered();
+    if(RV.mode!=='mastered')throw new Error('mode '+RV.mode);
+    if(RV.queue.length!==1||RV.queue[0]!==a.de)throw new Error('queue '+RV.queue.length);
+    if(document.getElementById('main').innerHTML.indexOf('\u0643\u0644\u0645\u0627\u062a \u0645\u062a\u0642\u0646ة')<0)throw new Error('label missing');
+    endReview();
+    LOG.push('  mastered review ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

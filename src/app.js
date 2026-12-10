@@ -1087,6 +1087,13 @@ function toggleSave(de,ar,note,lid){
   save();render();
 }
 let RV={mode:null,queue:[],i:0,ok:0,no:0,flip:false,end:false};
+function masteredList(){return Object.keys(S.saved||{}).filter(function(k){return normW(S.saved[k]).m})}
+function rvMastered(){
+  const ks=masteredList();
+  if(!ks.length){toast('مفيش كلمات متقنة لحد دلوقتي');return}
+  startReviewList(ks,'mastered');
+}
+
 function startReview(mode){
   const pool=(mode==='all'?Object.keys(S.saved):dueList()).slice();
   if(!pool.length){toast('مفيش كلمات للمراجعة');return}
@@ -1163,7 +1170,7 @@ function viewSession(){
   const box=BOXES[w.box-1];
   return `<div class="wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
-    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':RV.mode==='early'?'مراجعة بدري':RV.mode==='lesson'?'كلمات الدرس':RV.mode==='dict'?'غلطات الإملاء':'مراجعة النهارده'}</b>
+    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':RV.mode==='early'?'مراجعة بدري':RV.mode==='lesson'?'كلمات الدرس':RV.mode==='dict'?'غلطات الإملاء':RV.mode==='mastered'?'كلمات متقنة':'مراجعة النهارده'}</b>
     <span class="pill">${RV.i+1} من ${RV.queue.length}</span>
   </div>
   <div class="bar"><i style="width:${pct(RV.i,RV.queue.length)}%"></i></div>
@@ -1212,6 +1219,7 @@ function viewReview(){
     ?`<button class="btn gold" style="margin-top:12px" onclick="startReview('due')">${ic('refresh',18)} ابدأ مراجعة النهارده · ${due.length} كلمة</button>`
     :`<div class="flash">${keys.length?'مفيش كلمات مستحقة النهارده. أقرب موعد بكره — أو ابدأ تدريب حر دلوقتي.':'لسه ماحفظتش كلمات. دوس ★ على أي كلمة في أي درس وهيخش نظام المراجعة.'}</div>`}
   ${keys.length?`<button class="btn ghost" style="margin-top:10px" onclick="startReview('all')">${ic('refresh',16)} راجع كل الكلمات (${keys.length})</button>`:''}
+  ${m?`<button class="btn ghost" style="margin-top:10px" onclick="rvMastered()">${ic('star',16)} راجع المتقنة (${m})</button>`:''}
   ${(function(){
     const tm=dueTomorrowList();
     if(!tm.length)return '';
@@ -1906,6 +1914,7 @@ function viewMore(){
     [ic('zap',20),'مراجعة ٦٠ ثانية','دقيقة واحدة وكلماتك المستحقة','rt'],
     [ic('speaker',20),'وضع الاستماع','اسمع كلماتك ورا بعض من غير شاشة','listen'],
     [ic('pen',20),'إملاء بالسماع','تسمع الكلمة وتكتبها بالألماني','dictation'],
+    [ic('pen',20),'إملاء الجمل','تسمع جملة كاملة وتكتبها','sdict'],
     [ic('chart',20),'سجل جلسات المراجعة','كل جلسة بتاريخها ودقتها','rvlog'],
     [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
     [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
@@ -5833,6 +5842,107 @@ function dctReviewWrong(){
   if(missing)toast('اتجاهلنا '+missing+' كلمة مش محفوظة');
 }
 
+/* ---------- v8.1: إملاء الجمل (بند 84) ---------- */
+let SD={on:false,list:[],i:0,val:'',ok:0,no:0,done:false,res:[]};
+function sdPool(){
+  const out=[];
+  LESSONS.forEach(function(l){
+    ((l.dialog||{}).lines||[]).forEach(function(ln){
+      const s=String(ln[1]||'').trim();
+      const w=s.split(/\s+/).filter(Boolean);
+      if(w.length>=4&&w.length<=12)out.push({de:s,ar:String(ln[2]||''),who:String(ln[0]||''),level:l.level,lid:l.id});
+    });
+  });
+  return out;
+}
+function sdNorm(s){
+  return norm(String(s||'').replace(/[.,!?;:„“”"'’()–—-]/g,' ').replace(/\s+/g,' ').trim());
+}
+function sdStart(){
+  const pool=sdPool();
+  if(pool.length<3){toast('محتاج جمل أكتر');return}
+  const done=S.done||{};
+  const mine=pool.filter(function(x){return done[x.lid]});
+  const src=mine.length>=6?mine:pool;
+  SD={on:true,list:shuffleArr(src.slice()).slice(0,6),i:0,val:'',ok:0,no:0,done:false,res:[]};
+  if(route.v!=='sdict'){go('sdict');return}
+  speak(SD.list[0].de);render();
+}
+function sdStop(){
+  SD={on:false,list:[],i:0,val:'',ok:0,no:0,done:false,res:[]};
+  if(route.v!=='sdict'){go('sdict');return}
+  render();
+}
+function sdSet(v){SD.val=v}
+function sdKey(e){if(e&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();sdCheck()}}
+function sdHear(){const x=SD.list[SD.i];if(x)speak(x.de)}
+function sdCheck(){
+  const x=SD.list[SD.i];
+  if(!x||SD.done)return;
+  const good=sdNorm(SD.val)===sdNorm(x.de);
+  if(good){SD.ok++}else{SD.no++;addMis('sd|'+x.de,'اكتب الجملة اللي سمعتها',x.de,String(SD.val||''),'إملاء الجمل')}
+  SD.res.push({de:x.de,ar:x.ar,got:String(SD.val||''),good:good});
+  SD.val='';
+  if(SD.i+1>=SD.list.length){SD.done=true;window.scrollTo(0,0);render();return}
+  SD.i++;window.scrollTo(0,0);speak(SD.list[SD.i].de);render();
+}
+function viewSDict(){
+  if(!SD.on&&!SD.done){
+    const pool=sdPool();
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">إملاء الجمل</h2>
+      <p class="lsub">تسمع جملة كاملة من الحوارات وتكتبها — 6 جمل</p></div></div>
+    <div class="card" style="margin-top:14px">
+      <b>إزاي بيشتغل</b>
+      <p class="small" style="margin-top:6px">هتسمع جملة كاملة من حوارات الدروس، وتكتبها زي ما سمعتها. النقاط والفواصل مش مهمة.</p>
+      <p class="small" style="margin-top:6px">${pool.length>=3?('عندك '+pool.length+' جملة جاهزة من الحوارات.'):'محتاج دروس أكتر الأول.'}</p>
+      <button class="btn gold" style="margin-top:12px" onclick="sdStart()">${ic('pen',16)} ابدأ إملاء الجمل</button>
+    </div>
+    <p class="small center" style="margin-top:14px">الصوت من جهازك — بيشتغل من غير نت.</p>
+    </div>`;
+  }
+  if(SD.done){
+    const tot=SD.ok+SD.no, acc=tot?Math.round(SD.ok*100/tot):0;
+    const wrong=SD.res.filter(function(x){return !x.good});
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نتيجة إملاء الجمل</h2>
+      <p class="lsub">${SD.ok} صح من ${tot} جملة</p></div></div>
+    <div class="card center" style="margin-top:14px">
+      <div class="ring big">${ring(acc)}<b>${acc}%</b></div>
+      <p style="margin-top:8px">${SD.ok} صح · ${SD.no} غلط</p>
+    </div>
+    ${wrong.length?`<div class="sectitle"><h2>الجمل اللي ماجابتهاش زي ما هي</h2></div>
+      ${wrong.map(function(x){return `<div class="card tight" style="margin-top:10px">
+        <p style="direction:ltr;text-align:start;font-weight:700">${esc(x.de)}</p>
+        <p class="small" style="margin-top:4px">${esc(x.ar)}</p>
+        ${x.got?`<p class="small" style="margin-top:4px;color:var(--muted);direction:ltr;text-align:start">${esc(x.got)}</p>`:''}
+        <button class="btn ghost" style="margin-top:8px" onclick="speak('${esc(x.de)}')">${ic('speaker',14)} اسمع</button>
+      </div>`}).join('')}`:'<div class="flash" style="margin-top:12px">كل الجمل صح — إملاء ممتاز.</div>'}
+    <button class="btn gold" style="margin-top:12px" onclick="sdStart()">${ic('refresh',16)} جرّب تاني</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="sdStop()">رجوع</button>
+    </div>`;
+  }
+  const x=SD.list[SD.i];
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="sdStop()">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">إملاء الجمل</h2>
+    <p class="lsub">${SD.i+1} من ${SD.list.length}${x.level?' · '+x.level:''}</p></div></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${pct(SD.i,SD.list.length)}%"></i></div>
+  <div class="card center" style="margin-top:12px">
+    <p class="small">اسمع الجملة واكتبها</p>
+    <button class="btn gold" style="margin-top:10px" onclick="sdHear()">${ic('speaker',18)} اسمع</button>
+    <textarea class="inp" id="sdin" rows="3" style="margin-top:12px;direction:ltr;text-align:start;font-size:15px;min-height:88px"
+      placeholder="Type the sentence you heard" oninput="sdSet(this.value)" onkeydown="sdKey(event)" autocomplete="off" autocorrect="off" spellcheck="false">${esc(SD.val)}</textarea>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn" onclick="sdCheck()">${ic('check',16)} حقّق</button>
+    </div>
+  </div>
+  <p class="small center" style="margin-top:12px">${SD.ok} صح · ${SD.no} غلط لحد دلوقتي</p>
+  </div>`;
+}
+
 function viewDictation(){
   if(!DCT.on&&!DCT.done){
     const pool=dctPool();
@@ -6060,6 +6170,7 @@ function render(){
   else if(v==='progress')html=viewProgress();
   else if(v==='listen')html=viewListen();
   else if(v==='dictation')html=viewDictation();
+  else if(v==='sdict')html=viewSDict();
   else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);

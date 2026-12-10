@@ -146,6 +146,11 @@ shots = [
      'setTimeout(function(){var v=allVocab();S.wn={};S.wn[v[0].de]="\u062f\u0647 \u0628\u064a\u062a \u0627\u0644\u0639\u064a\u0644\u0629";S.wn[v[1].de]="\u0643\u0644\u0645\u0629 \u0633\u0647\u0644\u0629";save();NTS={q:"\u0628\u064a\u062a"};location.hash="#/notes";parseHash();render()},140)'),
     ('63-dict-review', '#/dictation', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){dctStart();for(var i=0;i<10&&!DCT.done;i++){if(i===2){dctSet("falsch")}else{dctSet(DCT.list[DCT.i])}dctCheck()}render()},80)'),
+    ('64-sdict', '#/sdict', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('65-sdict-q', '#/sdict', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){sdStart();SD.val="Ich heisse Omar und komme aus Kairo";render()},160)'),
+    ('66-review-mastered', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var ks=Object.keys(S.saved);ks.slice(0,5).forEach(function(k){var w=S.saved[k];w.box=6;w.m=true;w.due="2027-01-05";S.saved[k]=w});save();location.hash="#/review";parseHash();render()},160)'),
 ]
 _ONLY = os.environ.get('ONLY', '')
 for spec in [x for x in shots if not _ONLY or x[0].startswith(_ONLY)]:
