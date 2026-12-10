@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة سبعة وتسعة', 76, GOLD2)
-    ar(img, 1150, 'النسخة الجديدة توصل من أول فتحة', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة تمانية', 76, GOLD2)
+    ar(img, 1150, 'لينك كل برامج محمد ماجد جوّه التطبيق', 42, MUT, reg=True)
     return img
 
 
@@ -160,15 +160,15 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/02-home.png', 5.0),
-    ('shot', f'{SHOTS}/03-progress.png', 5.5),
-    ('shot', f'{SHOTS}/11-more.png', 5.0),
+    ('shot', f'{SHOTS}/01-splash.png', 5.0),
+    ('shot', f'{SHOTS}/10-about.png', 5.5),
+    ('shot', f'{SHOTS}/06-cert.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/02-home.png': 'النسخة الجديدة توصل من أول فتحة',
-    f'{SHOTS}/03-progress.png': 'لينكات الأقسام بقت أسهل في اللمس',
-    f'{SHOTS}/11-more.png': 'كل المميزات شغالة بدون نت',
+    f'{SHOTS}/01-splash.png': 'من أول شاشة تلاقي كل برامجه',
+    f'{SHOTS}/10-about.png': 'الاسم بالعربي وتحته السطر الإنجليزي',
+    f'{SHOTS}/06-cert.png': 'نفس الهوية على الشهادة واللينك جوّه التطبيق',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)
