@@ -687,6 +687,8 @@ function viewHome(){
 
   ${dueCount()?`<button class="btn gold" style="margin-bottom:10px;width:100%" onclick="go('rt')">${ic('zap',16)} مراجعة ٦٠ ثانية · ${dueCount()} كلمة مستنية</button>`:''}
   ${(function(){const tm=dueTomorrowList();return tm.length?`<button class="btn ghost" style="margin-bottom:10px;width:100%" onclick="startReviewList(dueTomorrowList(),'early')">${ic('refresh',16)} بكرة عندك ${tm.length} كلمة — راجعهم بدري</button>`:''})()}
+  ${sotdCard()}
+
   <div class="card tight" onclick="go('myplan')" style="display:flex;align-items:center;gap:12px">
     <div style="color:var(--gold)">${ic('map',22)}</div>
     <div style="flex:1">
@@ -1658,27 +1660,128 @@ function etaTxt(min){
   return h+'س';
 }
 
-function viewSents(){
-  const l=ssList();
-  return `<div class="wrap">
-  <div class="lhead"><button class="back" onclick="go('more')">›</button>
-    <div><h2 class="ltitle" style="font-size:19px">جمل محفوظة</h2>
-    <p class="lsub">${l.length} جملة من حوارات الدروس</p></div></div>
-  ${l.length?`<button class="btn gold" style="margin-top:12px" onclick="ssPlayAll()">${ic('speaker',16)} اسمعهم ورا بعض</button>
-    <button class="btn" style="margin-top:8px" onclick="ssCardsStart()">${ic('eye',16)} راجعهم كبطاقات (${l.length})</button>`
-    :`<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش جمل محفوظة. دوس ★ جنب أي سطر جوّه حوار درس وهيتحفط هنا.</p></div>
-      <button class="btn" style="margin-top:12px" onclick="go('levels')">افتح المستويات</button>`}
-  ${l.map(function(x){return `<div class="card tight" style="margin-top:10px">
+/* ---------- v8.4: جملة اليوم + تصدير الجمل + بحث وفلتر (بنود 90-92) ---------- */
+function ssAdd(de, ar, lid, who){
+  const k = String(de || '').trim();
+  if (!k) return;
+  const m = ssMap();
+  if (m[k]) { delete m[k]; toast('اتشالت من الجمل المحفوظة') }
+  else { m[k] = {ar: String(ar || ''), lid: lid || '', who: who || '', d: today()}; logInc('w'); toast('اتحفطت في الجمل المحفوظة') }
+  save(); render();
+}
+function sentOfDay(){
+  const pool = sdPool();
+  if (!pool.length) return null;
+  const d = today();
+  let h = 7;
+  for (let k = 0; k < d.length; k++) h = (h * 31 + d.charCodeAt(k)) % 100003;
+  return pool[h % pool.length];
+}
+function sotdCard(){
+  const x = sentOfDay();
+  if (!x) return '';
+  const on = ssHas(x.de);
+  return `<div class="card tight" style="margin-bottom:10px">
     <div style="display:flex;align-items:flex-start;gap:10px">
-      <button class="iconbtn" onclick="speak('${esc(x.de)}')">${ic('speaker',16)}</button>
+      <div style="color:var(--gold)">${ic('star', 22)}</div>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:14px">جملة اليوم</b>
+        <p style="direction:ltr;text-align:start;font-size:14.5px;font-weight:700;margin-top:6px">${esc(x.de)}</p>
+        <p class="small" style="margin-top:4px">${esc(x.ar)}</p>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn ghost sm" onclick="speak('${esc(x.de)}')">${ic('speaker', 14)} اسمع</button>
+      <button class="btn ghost sm" onclick="ssAdd('${esc(x.de)}','${esc(x.ar)}','${x.lid}','${esc(x.who)}')">${on ? '★ محفوظة' : '★ احفظها'}</button>
+      ${x.lid ? `<button class="btn ghost sm" onclick="go('lesson','${x.lid}')">الدرس</button>` : ''}
+    </div>
+  </div>`;
+}
+function sentsCsvTxt(){
+  const rows = [['الجملة', 'الترجمة', 'المستوى', 'الدرس', 'المتحدث', 'تاريخ الحفظ']];
+  ssList().forEach(function(x){
+    const ls = x.lid ? lesson(x.lid) : null;
+    rows.push([x.de, x.ar, ls ? ls.level : '', ls ? ls.de : '', x.who, x.d]);
+  });
+  return '\ufeff' + rows.map(function(r){
+    return r.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"' }).join(',');
+  }).join('\r\n');
+}
+function exportSentsCsv(){
+  const l = ssList();
+  if (!l.length) { toast('مفيش جمل محفوظة لسه'); return }
+  saveBlob(new Blob([sentsCsvTxt()], {type: 'text/csv;charset=utf-8'}), 'weg-sentences.csv');
+  toast('اتصدّرت ' + l.length + ' جملة');
+}
+let SSF = {q: '', lv: 'all'};
+function ssLevelOf(x){
+  const ls = x.lid ? lesson(x.lid) : null;
+  return ls ? ls.level : '';
+}
+function ssFiltered(){
+  const q = norm(String(SSF.q || ''));
+  return ssList().filter(function(x){
+    if (SSF.lv !== 'all' && ssLevelOf(x) !== SSF.lv) return false;
+    if (!q) return true;
+    return norm(x.de).indexOf(q) >= 0 || norm(x.ar).indexOf(q) >= 0;
+  });
+}
+function ssLevelCounts(){
+  const c = {};
+  ssList().forEach(function(x){ const v = ssLevelOf(x); if (v) c[v] = (c[v] || 0) + 1 });
+  return c;
+}
+function ssRows(){
+  const l = ssFiltered();
+  if (!l.length) return `<div class="card tight" style="margin-top:12px"><p class="small">مفيش جمل مطابقة للبحث أو الفلتر ده.</p></div>`;
+  return l.map(function(x){ return `<div class="card tight" style="margin-top:10px">
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <button class="iconbtn" onclick="speak('${esc(x.de)}')">${ic('speaker', 16)}</button>
       <div style="flex:1;min-width:0">
         <p style="direction:ltr;text-align:start;font-weight:700;font-size:14px">${esc(x.de)}</p>
         <p class="small" style="margin-top:4px">${esc(x.ar)}</p>
       </div>
       <button class="star" title="شيل الجملة" onclick="ssDel('${esc(x.de)}')">×</button>
     </div>
-    ${x.lid?`<button class="btn ghost sm" style="margin-top:8px" onclick="go('lesson','${x.lid}')">افتح الدرس</button>`:''}
-  </div>`}).join('')}
+    ${x.lid ? `<button class="btn ghost sm" style="margin-top:8px" onclick="go('lesson','${x.lid}')">افتح الدرس</button>` : ''}
+  </div>` }).join('');
+}
+function ssSyncList(){
+  const el = $('#sslist');
+  if (el) el.innerHTML = ssRows();
+  const c = $('#sscnt');
+  if (c) c.textContent = ssFiltered().length + ' من ' + ssList().length + ' جملة';
+}
+function ssSetQ(v){ SSF.q = v; ssSyncList() }
+function ssSetLv(v){ SSF.lv = v; render() }
+
+function viewSents(){
+  const all = ssList();
+  if (!all.length) {
+    return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">جمل محفوظة</h2>
+    <p class="lsub">0 جملة من حوارات الدروس</p></div></div>
+  <div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش جمل محفوظة. دوس ★ جنب أي سطر جوّه حوار درس وهيتحفط هنا.</p></div>
+  <button class="btn" style="margin-top:12px" onclick="go('levels')">افتح المستويات</button>
+  </div>`;
+  }
+  const l = ssFiltered(), cnt = ssLevelCounts();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">جمل محفوظة</h2>
+    <p class="lsub" id="sscnt">${l.length} من ${all.length} جملة</p></div></div>
+  <button class="btn gold" style="margin-top:12px" onclick="ssPlayAll()">${ic('speaker', 16)} اسمعهم ورا بعض</button>
+  <button class="btn" style="margin-top:8px" onclick="ssCardsStart()">${ic('eye', 16)} راجعهم كبطاقات (${all.length})</button>
+  <button class="btn ghost" style="margin-top:8px" onclick="exportSentsCsv()">${ic('download', 16)} نزّل جملك في ملف CSV</button>
+  <input class="inp" id="ssq" style="margin-top:12px" placeholder="ابحث في جملك… ألماني أو عربي" value="${esc(SSF.q)}" oninput="ssSetQ(this.value)">
+  <div class="chips" style="margin-top:10px">
+    <button class="chip ${SSF.lv === 'all' ? 'sel' : ''}" onclick="ssSetLv('all')">الكل ${all.length}</button>
+    ${['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].filter(function(v){ return cnt[v] }).map(function(v){
+      return `<button class="chip ${SSF.lv === v ? 'sel' : ''}" onclick="ssSetLv('${v}')">${v} ${cnt[v]}</button>`;
+    }).join('')}
+  </div>
+  <div id="sslist">${ssRows()}</div>
   </div>`;
 }
 

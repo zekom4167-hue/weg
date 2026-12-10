@@ -709,6 +709,49 @@ setTimeout(function(){
     if(h.indexOf('\u0641\u0627\u0636\u0644 ~')<0)throw new Error('eta line missing');
     LOG.push('  eta ok');
   });
+  T('sentence of day',function(){
+    S.ssent={};save();
+    var x=sentOfDay();
+    if(!x||!x.de)throw new Error('no sentence');
+    if(sentOfDay().de!==x.de)throw new Error('not stable in same day');
+    location.hash='#/home';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('\u062c\u0645\u0644\u0629 \u0627\u0644\u064a\u0648\u0645')<0)throw new Error('sotd card missing on home');
+    if(h.indexOf('ssAdd')<0)throw new Error('save button missing');
+    ssAdd(x.de,x.ar,x.lid,x.who);
+    if(!ssHas(x.de))throw new Error('ssAdd failed');
+    ssAdd(x.de,x.ar,x.lid,x.who);
+    if(ssHas(x.de))throw new Error('ssAdd toggle off failed');
+    LOG.push('  sentence of day ok');
+  });
+  T('sentences filter and export',function(){
+    S.ssent={};save();
+    var l=LESSONS[0];
+    ssToggleAt(l.id,0);ssToggleAt(l.id,1);
+    var l2=LESSONS.filter(function(x){return x.level!==l.level})[0];
+    if(!l2)throw new Error('no other level lesson');
+    ssToggleAt(l2.id,0);
+    location.hash='#/sents';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('exportSentsCsv')<0)throw new Error('export button missing');
+    if(h.indexOf('ssq')<0)throw new Error('search box missing');
+    var csv=sentsCsvTxt();
+    if(csv.indexOf(l.dialog.lines[0][1])<0)throw new Error('csv missing sentence');
+    if(csv.split('\r\n').length!==4)throw new Error('csv rows '+csv.split('\r\n').length);
+    SSF={q:'',lv:l2.level};
+    var f=ssFiltered();
+    if(!f.length)throw new Error('level filter empty');
+    if(f.some(function(x){return ssLevelOf(x)!==l2.level}))throw new Error('filter leaked other level');
+    SSF={q:l.dialog.lines[0][1].split(' ')[0],lv:'all'};
+    if(!ssFiltered().length)throw new Error('text search empty');
+    SSF={q:'zzzzz',lv:'all'};
+    if(ssFiltered().length)throw new Error('search should be empty');
+    SSF={q:'',lv:'all'};
+    ssSetLv('all');
+    if(document.getElementById('main').innerHTML.indexOf('sscnt')<0)throw new Error('count line missing');
+    S.ssent={};save();
+    LOG.push('  sentences filter ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });
