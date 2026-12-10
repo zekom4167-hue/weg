@@ -1605,13 +1605,67 @@ function ssPlayAll(){
   l.slice(0,8).forEach(function(x,i){setTimeout(function(){speak(x.de)},i*2600)});
   toast('بيسمع '+Math.min(8,l.length)+' جملة');
 }
+/* ---------- v8.3: بطاقات الجمل + الوقت المتوقع (بنود 88-89) ---------- */
+let SSC={on:false,i:0,flip:false};
+function ssCardsStart(){
+  const l=ssList();
+  if(!l.length){toast('مفيش جمل محفوظة لسه');return}
+  SSC={on:true,i:0,flip:false};
+  if(route.v!=='sscards'){go('sscards');return}
+  speak(l[0].de);render();
+}
+function ssCardsFlip(){SSC.flip=true;render()}
+function ssCardsNext(){
+  const l=ssList();
+  if(SSC.i+1>=l.length){SSC={on:false,i:0,flip:false};toast('خلصت الجمل المحفوظة');go('sents');return}
+  SSC.i++;SSC.flip=false;window.scrollTo(0,0);speak(l[SSC.i].de);render();
+}
+function viewSsCards(){
+  const l=ssList();
+  if(!l.length){
+    return `<div class="wrap"><div class="lhead"><button class="back" onclick="go('sents')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">بطاقات الجمل</h2></div></div>
+      <div class="empty">مفيش جمل محفوظة. دوس ★ جنب أي سطر جوّه حوار.</div></div>`;
+  }
+  const i=Math.min(SSC.i,l.length-1),x=l[i];
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('sents')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">بطاقات الجمل</h2>
+    <p class="lsub">${i+1} من ${l.length}</p></div></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${pct(i,l.length)}%"></i></div>
+  <div class="card" style="margin-top:12px">
+    <p class="small center">اقرا الجملة وافهمها قبل ما تشوف الترجمة</p>
+    <div style="direction:ltr;text-align:start;font-size:18px;font-weight:700;margin:14px 0 8px">${esc(x.de)}</div>
+    ${SSC.flip
+      ?`<div style="font-size:15px;margin-top:6px">${esc(x.ar)}</div>${x.who?`<div class="small" style="margin-top:4px">${esc(x.who)}</div>`:''}`
+      :`<div class="small">الترجمة مخبية — جرّب تفهمها الأول</div>`}
+    <div class="actions" style="margin-top:12px">
+      <button class="btn ghost" onclick="speak('${esc(x.de)}')">${ic('speaker',16)} اسمع</button>
+      ${SSC.flip?'':`<button class="btn gold" onclick="ssCardsFlip()">${ic('eye',16)} اعرض الترجمة</button>`}
+    </div>
+  </div>
+  <div class="actions" style="margin-top:12px">
+    ${i>0?`<button class="btn ghost" onclick="SSC.i=${i-1};SSC.flip=false;render()">اللي قبلها</button>`:''}
+    <button class="btn" onclick="ssCardsNext()">${i+1>=l.length?'خلصت':'الجملة اللي بعدها'}</button>
+  </div>
+  ${x.lid?`<button class="btn ghost" style="margin-top:10px" onclick="go('lesson','${x.lid}')">افتح الدرس</button>`:''}
+  </div>`;
+}
+function etaTxt(min){
+  min=Math.max(0,Math.round(min));
+  if(min<60)return min+'د';
+  const h=Math.round(min/60);
+  return h+'س';
+}
+
 function viewSents(){
   const l=ssList();
   return `<div class="wrap">
   <div class="lhead"><button class="back" onclick="go('more')">›</button>
     <div><h2 class="ltitle" style="font-size:19px">جمل محفوظة</h2>
     <p class="lsub">${l.length} جملة من حوارات الدروس</p></div></div>
-  ${l.length?`<button class="btn gold" style="margin-top:12px" onclick="ssPlayAll()">${ic('speaker',16)} اسمعهم ورا بعض</button>`
+  ${l.length?`<button class="btn gold" style="margin-top:12px" onclick="ssPlayAll()">${ic('speaker',16)} اسمعهم ورا بعض</button>
+    <button class="btn" style="margin-top:8px" onclick="ssCardsStart()">${ic('eye',16)} راجعهم كبطاقات (${l.length})</button>`
     :`<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش جمل محفوظة. دوس ★ جنب أي سطر جوّه حوار درس وهيتحفط هنا.</p></div>
       <button class="btn" style="margin-top:12px" onclick="go('levels')">افتح المستويات</button>`}
   ${l.map(function(x){return `<div class="card tight" style="margin-top:10px">
@@ -5028,6 +5082,7 @@ function viewProgress(){
         '<span>'+ic('cap',13)+' اختبارات: '+(q?q.avg+' من 5':'لسه')+'</span>'+
         '<span>'+ic('star',13)+' كلمات محفوظة: '+sw+'</span>'+
         '<span>'+ic('refresh',13)+' مراجعة: '+dueInLevel(l.id)+' مستنية</span>'+
+        ((ls.length-d)>0?'<span>'+ic('chart',13)+' فاضل ~'+etaTxt((ls.length-d)*12)+'</span>':'')+
         (levelAcc(l.id)?'<span>'+ic('check',13)+' دقة: '+levelAcc(l.id)+'%</span>':'')+
       '</div>'+
       '<div class="pgactions">'+
@@ -6249,6 +6304,7 @@ function render(){
   else if(v==='dictation')html=viewDictation();
   else if(v==='sdict')html=viewSDict();
   else if(v==='sents')html=viewSents();
+  else if(v==='sscards')html=viewSsCards();
   else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);

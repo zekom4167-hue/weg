@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة تمانية وتنين', 76, GOLD2)
-    ar(img, 1150, 'جملة سياق وجمل محفوظة من الحوارات', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة تمانية وتلاتة', 76, GOLD2)
+    ar(img, 1150, 'بطاقات الجمل والوقت المتوقع لكل مستوى', 42, MUT, reg=True)
     return img
 
 
@@ -160,15 +160,13 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/68-review-ctx.png', 5.5),
-    ('shot', f'{SHOTS}/67-sents.png', 5.0),
-    ('shot', f'{SHOTS}/69-dialog-star.png', 5.0),
+    ('shot', f'{SHOTS}/70-sscards.png', 5.5),
+    ('shot', f'{SHOTS}/71-progress-eta.png', 5.5),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/68-review-ctx.png': 'الكلمة جوّه جملة حقيقية من الدروس',
-    f'{SHOTS}/67-sents.png': 'احفط أي جملة واسمعها وقت ما تحب',
-    f'{SHOTS}/69-dialog-star.png': 'نجمة جنب كل سطر جوّه الحوار',
+    f'{SHOTS}/70-sscards.png': 'بطاقات لجملك المحفوظة والترجمة مخبية',
+    f'{SHOTS}/71-progress-eta.png': 'كل مستوى بيقول فاضل كام ساعة',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

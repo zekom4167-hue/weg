@@ -156,6 +156,9 @@ shots = [
     ('68-review-ctx', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){var v=allVocab().filter(function(x){return ctxFor(x.de)})[0];startReviewList([v.de],"all");RV.flip=true;render()},160)'),
     ('69-dialog-star', '#/lesson/a1-1/2', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('70-sscards', '#/sscards', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var l=LESSONS[0];[0,1,2].forEach(function(i){ssToggleAt(l.id,i)});ssCardsStart();ssCardsFlip()},160)'),
+    ('71-progress-eta', '#/progress', dict(done_levels=['A1'], extra_saved=24, qz=30), ''),
 ]
 _ONLY = os.environ.get('ONLY', '')
 for spec in [x for x in shots if not _ONLY or x[0].startswith(_ONLY)]:

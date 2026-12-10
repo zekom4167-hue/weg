@@ -679,6 +679,36 @@ setTimeout(function(){
     if(ssCount()!==0)throw new Error('toggle off failed');
     LOG.push('  saved sentences ok');
   });
+  T('saved sentence cards',function(){
+    S.ssent={};save();
+    var l=LESSONS[0];
+    ssToggleAt(l.id,0);ssToggleAt(l.id,1);
+    if(ssCount()!==2)throw new Error('count '+ssCount());
+    location.hash='#/sents';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('ssCardsStart')<0)throw new Error('cards button missing');
+    ssCardsStart();
+    if(route.v!=='sscards')throw new Error('route '+route.v);
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('ssCardsFlip')<0)throw new Error('flip missing');
+    if(h.indexOf('\u0627\u0644\u062a\u0631\u062c\u0645\u0629 \u0645\u062e\u0628\u064aة')<0)throw new Error('hidden hint missing');
+    ssCardsFlip();
+    var h2=document.getElementById('main').innerHTML;
+    if(h2.indexOf('ssCardsFlip')>=0)throw new Error('flip still shown after flip');
+    ssCardsNext();
+    if(SSC.i!==1)throw new Error('next i '+SSC.i);
+    ssCardsNext();
+    if(route.v!=='sents')throw new Error('should return to sents, got '+route.v);
+    S.ssent={};save();
+    LOG.push('  ss cards ok');
+  });
+  T('level eta',function(){
+    if(etaTxt(45)!=='45\u062f')throw new Error('eta mins '+etaTxt(45));
+    if(etaTxt(120)!=='2\u0633')throw new Error('eta hours '+etaTxt(120));
+    location.hash='#/progress';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('\u0641\u0627\u0636\u0644 ~')<0)throw new Error('eta line missing');
+    LOG.push('  eta ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });
