@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -290,6 +290,57 @@ setTimeout(function(){
     LOG.push('  weak '+w.lv+' acc='+w.acc+' n='+w.n+' mis='+w.miss);
     location.hash='#/myplan';parseHash();render();
     if(document.getElementById('main').innerHTML.indexOf('أضعف مستوى')<0)throw new Error('weak card missing');
+  });
+  T('notes export',function(){
+    S.wn={};S.notes={};save();
+    location.hash='#/notes';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('لسه مفيش ملاحظات')<0)throw new Error('empty notes state missing');
+    var w0=allVocab()[0].de, l0=LESSONS[0].id;
+    wnSet(w0,'ملاحظة كلمة للتصدير');
+    setNote(l0,'ملاحظة درس للتصدير');
+    if(notesWordList().length!==1)throw new Error('word list '+notesWordList().length);
+    if(notesLessonList().length!==1)throw new Error('lesson list '+notesLessonList().length);
+    var txt=notesTxt();
+    if(txt.indexOf('ملاحظة كلمة للتصدير')<0)throw new Error('word note missing in txt');
+    if(txt.indexOf('ملاحظة درس للتصدير')<0)throw new Error('lesson note missing in txt');
+    if(txt.indexOf('Weg')<0)throw new Error('header missing');
+    location.hash='#/notes';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('ملاحظة كلمة للتصدير')<0)throw new Error('notes view missing word note');
+    if(h.indexOf('ملاحظة درس للتصدير')<0)throw new Error('notes view missing lesson note');
+    exportNotes();
+    LOG.push('  notes txt '+txt.length+' chars');
+  });
+  T('dictionary sort',function(){
+    S.saved={'Aaa':{ar:'أ',box:1,seen:4,ok:1,lapses:3,due:'2026-12-01',m:false},
+             'Bbb':{ar:'ب',box:5,seen:4,ok:4,lapses:0,due:'2026-12-20',m:false},
+             'Ccc':{ar:'ج',box:2,seen:2,ok:1,lapses:1,due:'2026-12-02',m:false}};save();
+    rvSort('recent');
+    if(rvDictKeys().length!==3)throw new Error('len recent');
+    rvSort('hard');
+    var b=rvDictKeys();
+    if(b[0]!=='Aaa')throw new Error('hardest first got '+b[0]);
+    if(b[2]!=='Bbb')throw new Error('easiest last got '+b[2]);
+    LOG.push('  hard order '+b.join(','));
+    rvDel('Bbb');
+    if(S.saved['Bbb'])throw new Error('key delete failed');
+    if(!S.saved['Aaa'])throw new Error('wrong word deleted');
+    rvSort('recent');
+  });
+  T('exams csv',function(){
+    S.gexH=[{id:'A1',date:'2026-12-09',score:78,total:78,pass:true,label:'78 من 100'}];save();
+    location.hash='#/gexh';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('CSV')<0)throw new Error('csv button missing');
+    exportExamsCsv();
+    LOG.push('  exams csv ran');
+  });
+  T('review card note',function(){
+    S.wn={};S.saved={'Haus':{ar:'البيت',box:1,seen:1,ok:0,lapses:1,m:false,due:'2026-12-09'}};
+    wnSet('Haus','ملاحظة الكارت');save();
+    RV={mode:'due',queue:['Haus'],i:0,ok:0,no:0,flip:true,end:false};
+    location.hash='#/review';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('ملاحظة الكارت')<0)throw new Error('note not in card');
+    RV={mode:null,queue:[],i:0,ok:0,no:0,flip:false,end:false};
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}

@@ -1,5 +1,5 @@
-/* Weg service worker — v7.1 */
-const CACHE = 'weg-v7.1';
+/* Weg service worker — v7.2 */
+const CACHE = 'weg-v7.2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
