@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','calendar','miscards','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -341,6 +341,52 @@ setTimeout(function(){
     location.hash='#/review';parseHash();render();
     if(document.getElementById('main').innerHTML.indexOf('ملاحظة الكارت')<0)throw new Error('note not in card');
     RV={mode:null,queue:[],i:0,ok:0,no:0,flip:false,end:false};
+  });
+  T('calendar',function(){
+    function k(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)}
+    S.log={};
+    S.log[k(0)]={l:2,w:1,q:0,r:1};
+    S.log[k(2)]={l:1};
+    S.log[k(10)]={q:3};S.log[k(11)]={q:1};S.log[k(12)]={l:1};S.log[k(13)]={r:2};
+    save();
+    if(calDays(30).length!==30)throw new Error('window '+calDays(30).length);
+    if(calActive(30)!==6)throw new Error('active '+calActive(30));
+    if(calStreakNow()!==1)throw new Error('streak now '+calStreakNow());
+    if(calLongest(30)!==4)throw new Error('longest '+calLongest(30));
+    location.hash='#/calendar';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('تقويم الالتزام')<0)throw new Error('title');
+    if(h.indexOf('undefined')>-1)throw new Error('undefined');
+    LOG.push('  cal active='+calActive(30)+' longest='+calLongest(30)+' now='+calStreakNow());
+  });
+  T('mistake cards',function(){
+    S.mis={};
+    addMis('a','سؤال رقم واحد','إجابة صح','إجابة غلط','اختبار درس a1-1');
+    addMis('b','سؤال رقم اتنين','تاني صح','تاني غلط','امتحان جوته A1');
+    if(misKeyed().length!==2)throw new Error('keyed '+misKeyed().length);
+    mcStart();
+    if(route.v!=='miscards')throw new Error('route '+route.v);
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('بطاقة 1 من 2')<0)throw new Error('counter missing');
+    if(h.indexOf('إجابة صح')>-1)throw new Error('answer visible before flip');
+    mcFlip();
+    if(document.getElementById('main').innerHTML.indexOf('إجابة صح')<0)throw new Error('answer hidden after flip');
+    mcDrop();
+    if(Object.keys(S.mis).length!==1)throw new Error('drop failed');
+    LOG.push('  cards left '+Object.keys(S.mis).length);
+    S.mis={};save();
+  });
+  T('progress export',function(){
+    S.log={};S.saved={'Haus':{ar:'البيت',box:2,seen:3,ok:2,lapses:2,due:'2026-12-09',m:false}};
+    S.gex={A1:{date:'2026-12-09',score:78,total:78,pass:true,label:'78 من 100'}};save();
+    var t=progressTxt();
+    if(t.indexOf('ملخص تقدّمي')<0)throw new Error('header');
+    if(t.indexOf('دروس مكتملة')<0)throw new Error('lessons line');
+    if(t.indexOf('Haus')<0)throw new Error('hardest word missing');
+    if(t.indexOf('A1: 78 من 100')<0)throw new Error('exam line');
+    if(t.indexOf('undefined')>-1)throw new Error('undefined in text');
+    exportProgress();
+    LOG.push('  progress txt '+t.length+' chars');
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
