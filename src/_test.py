@@ -426,6 +426,39 @@ setTimeout(function(){
     if(h.indexOf('محفوظة')<0)throw new Error('saved count missing');
     LOG.push('  A1 words '+wc);
   });
+  T('home tomorrow shortcut',function(){
+    var tm=dayAdd(1);
+    S.saved={'Haus':{ar:'البيت',box:2,seen:2,ok:1,lapses:0,due:tm,m:false,lesson:'a1-1'}};save();
+    location.hash='#/home';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('بكرة عندك 1 كلمة')<0)throw new Error('home shortcut missing');
+    S.saved={};save();
+    location.hash='#/home';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('بكرة عندك')>-1)throw new Error('shortcut shown with empty list');
+  });
+  T('review card context',function(){
+    var v=allVocab()[0];
+    S.saved={};S.saved[v.de]={ar:v.ar,box:2,seen:2,ok:1,lapses:0,due:'2026-12-09',m:false,lesson:v.lesson};save();
+    RV={mode:'due',queue:[v.de],i:0,ok:0,no:0,flip:false,end:false};
+    location.hash='#/review';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    var l1=lesson(v.lesson);
+    if(h.indexOf(l1.de)<0)throw new Error('lesson name missing in card');
+    if(h.indexOf(l1.level)<0)throw new Error('level missing in card');
+    LOG.push('  card ctx '+v.de+' / '+l1.level);
+    endReview();
+  });
+  T('hardest per level',function(){
+    S.saved={'Haus':{ar:'البيت',box:1,seen:3,ok:1,lapses:4,due:'2026-12-09',m:false,lesson:'a1-1'},
+             'Tisch':{ar:'ترابيزة',box:2,seen:2,ok:1,lapses:2,due:'2026-12-09',m:false,lesson:'a1-2'},
+             'Buch':{ar:'كتاب',box:5,seen:4,ok:4,lapses:0,due:'2026-12-20',m:false,lesson:'a1-3'}};save();
+    var hw=hardInLevel('A1',3);
+    if(hw.length!==2)throw new Error('hard list '+hw.length);
+    if(hw[0].de!=='Haus')throw new Error('order '+hw[0].de);
+    location.hash='#/progress';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('أصعب كلماتك هنا')<0)throw new Error('progress line missing');
+    LOG.push('  hard in A1 '+hw.map(function(x){return x.de}).join(','));
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

@@ -699,6 +699,7 @@ function viewHome(){
   </div>
 
   ${dueCount()?`<button class="btn gold" style="margin-bottom:10px;width:100%" onclick="go('rt')">${ic('zap',16)} مراجعة ٦٠ ثانية · ${dueCount()} كلمة مستنية</button>`:''}
+  ${(function(){const tm=dueTomorrowList();return tm.length?`<button class="btn ghost" style="margin-bottom:10px;width:100%" onclick="startReviewList(dueTomorrowList(),'early')">${ic('refresh',16)} بكرة عندك ${tm.length} كلمة — راجعهم بدري</button>`:''})()}
   <div class="card tight" onclick="go('myplan')" style="display:flex;align-items:center;gap:12px">
     <div style="color:var(--gold)">${ic('map',22)}</div>
     <div style="flex:1">
@@ -1179,6 +1180,12 @@ function viewSession(){
   <div class="bar"><i style="width:${pct(RV.i,RV.queue.length)}%"></i></div>
   <div class="card" style="margin-top:12px">
     <div class="small center">${boxDots(w)} صندوق ${w.box} · ${box.t}</div>
+    ${(function(){
+      const vw=vocabIndex()[k];
+      if(!vw)return '';
+      const ls=lesson(vw.lesson);
+      return `<div class="small center" style="margin-top:4px">${vw.level}${ls?' · '+esc(ls.de):''}</div>`;
+    })()}
     <div class="big center" style="margin:16px 0 6px;direction:ltr">${esc(k)}</div>
     <div class="center" style="min-height:46px;padding:4px 0">
       ${RV.flip
@@ -1726,6 +1733,29 @@ function progressTxt(){
 function exportProgress(){
   saveBlob(new Blob(['\ufeff'+progressTxt()],{type:'text/plain;charset=utf-8'}),'weg-progress.txt');
   toast('اتصدّر ملخص تقدّمك');
+}
+
+/* ---------- v7.5: فهرس الكلمات · أصعب كلمات كل مستوى ---------- */
+let VOC_IDX=null;
+function vocabIndex(){
+  if(!VOC_IDX){
+    VOC_IDX={};
+    allVocab().forEach(function(w){if(VOC_IDX[w.de]===undefined)VOC_IDX[w.de]=w});
+  }
+  return VOC_IDX;
+}
+function hardInLevel(lv,limit){
+  const ids={};
+  byLevel(lv).forEach(function(x){ids[x.id]=1});
+  return Object.keys(S.saved||{}).map(function(k){
+    return {de:k,w:normW(S.saved[k]),lesson:(S.saved[k]||{}).lesson||''};
+  }).filter(function(x){
+    return ids[x.lesson]&&!x.w.m&&(x.w.lapses>0||x.w.box<=2);
+  }).sort(function(a,b){
+    if(b.w.lapses!==a.w.lapses)return b.w.lapses-a.w.lapses;
+    if(a.w.box!==b.w.box)return a.w.box-b.w.box;
+    return a.de<b.de?-1:(a.de>b.de?1:0);
+  }).slice(0,limit||3);
 }
 
 function dictRows(){
@@ -4879,6 +4909,11 @@ function viewProgress(){
       '<span>'+d+' من '+ls.length+' درس · '+p+'%</span></div>'+
       (cd?'<span class="pill ok2">خلص</span>':'')+'</div>'+
       '<div class="bar big" style="margin-top:10px"><i style="width:'+p+'%"></i></div>'+
+      (function(){
+        const hw=hardInLevel(l.id,3);
+        return hw.length?'<p class="small" style="margin-top:8px">أصعب كلماتك هنا: '+
+          hw.map(function(x){return esc(x.de)+(x.w.lapses?' ('+x.w.lapses+')':'')}).join(' · ')+'</p>':'';
+      })()+
       '<div class="pgstats">'+
         '<span>'+ic('cap',13)+' اختبارات: '+(q?q.avg+' من 5':'لسه')+'</span>'+
         '<span>'+ic('star',13)+' كلمات محفوظة: '+sw+'</span>'+
