@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','calendar','miscards','listen','rvlog','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','calendar','miscards','listen','rvlog','dictation','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -500,6 +500,45 @@ setTimeout(function(){
     if(document.getElementById('main').innerHTML.indexOf('كلمات الدرس')<0)throw new Error('title missing');
     LOG.push('  lesson review '+v0.lesson+' / '+RV.queue.length);
     endReview();
+  });
+  T('dictation',function(){
+    S.saved={'Haus':{ar:'البيت',box:2,seen:2,ok:1,lapses:0,due:'2026-12-09',m:false,lesson:'a1-1'},
+             'Tisch':{ar:'ترابيزة',box:1,seen:1,ok:0,lapses:1,due:'2026-12-09',m:false,lesson:'a1-2'},
+             'Buch':{ar:'كتاب',box:3,seen:3,ok:3,lapses:0,due:'2026-12-09',m:false,lesson:'a1-3'},
+             'Stuhl':{ar:'كرسي',box:2,seen:2,ok:2,lapses:0,due:'2026-12-09',m:false,lesson:'a1-1'}};save();
+    location.hash='#/dictation';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('إملاء بالسماع')<0)throw new Error('intro missing');
+    dctStart();
+    if(!DCT.on||DCT.list.length!==4)throw new Error('start '+(DCT.list||[]).length);
+    var k=DCT.list[0];
+    dctSet('غلط خالص');dctCheck();
+    if(DCT.no!==1)throw new Error('wrong not counted');
+    for(var q=0;q<8&&!DCT.done;q++){dctSet(DCT.list[DCT.i]);dctCheck();}
+    if(DCT.ok!==3)throw new Error('right not counted '+DCT.ok);
+    if(!DCT.done)throw new Error('not done');
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('نتيجة الإملاء')<0)throw new Error('result missing');
+    if(dctBare('der Tisch')!==norm('Tisch'))throw new Error('bare strip');
+    LOG.push('  dictation ok='+DCT.ok+' no='+DCT.no);
+    dctStop();
+  });
+  T('level accuracy',function(){
+    var idx=vocabIndex(),ks=Object.keys(idx);
+    var a=null,b=null;
+    for(var i=0;i<ks.length;i++){
+      if(!a&&idx[ks[i]].level==='A1')a=idx[ks[i]];
+      if(!b&&idx[ks[i]].level==='A2')b=idx[ks[i]];
+      if(a&&b)break;
+    }
+    S.saved={};
+    S.saved[a.de]={ar:a.ar,box:3,seen:4,ok:3,lapses:1,due:'2026-12-09',m:false,lesson:a.lesson};
+    S.saved[b.de]={ar:b.ar,box:3,seen:2,ok:0,lapses:2,due:'2026-12-09',m:false,lesson:b.lesson};
+    save();
+    if(levelAcc('A1')!==75)throw new Error('A1 '+levelAcc('A1'));
+    if(levelAcc('A2')!==0)throw new Error('A2 '+levelAcc('A2'));
+    location.hash='#/progress';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('دقة: 75%')<0)throw new Error('progress acc missing');
+    LOG.push('  level acc A1='+levelAcc('A1')+' A2='+levelAcc('A2'));
   });
   T('words csv',function(){
     var v0=allVocab()[0];
