@@ -151,6 +151,11 @@ shots = [
      'setTimeout(function(){sdStart();SD.val="Ich heisse Omar und komme aus Kairo";render()},160)'),
     ('66-review-mastered', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){var ks=Object.keys(S.saved);ks.slice(0,5).forEach(function(k){var w=S.saved[k];w.box=6;w.m=true;w.due="2027-01-05";S.saved[k]=w});save();location.hash="#/review";parseHash();render()},160)'),
+    ('67-sents', '#/sents', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var l=LESSONS[0];[0,1,2].forEach(function(i){ssToggleAt(l.id,i)});location.hash="#/sents";parseHash();render()},160)'),
+    ('68-review-ctx', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var v=allVocab().filter(function(x){return ctxFor(x.de)})[0];startReviewList([v.de],"all");RV.flip=true;render()},160)'),
+    ('69-dialog-star', '#/lesson/a1-1/2', dict(done_levels=['A1'], extra_saved=24), ''),
 ]
 _ONLY = os.environ.get('ONLY', '')
 for spec in [x for x in shots if not _ONLY or x[0].startswith(_ONLY)]:

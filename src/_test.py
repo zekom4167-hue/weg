@@ -648,6 +648,37 @@ setTimeout(function(){
     endReview();
     LOG.push('  mastered review ok');
   });
+  T('context sentence',function(){
+    var idx=ctxIndex();
+    var keys=Object.keys(idx);
+    if(keys.length<200)throw new Error('ctx index '+keys.length);
+    var v=allVocab().filter(function(x){return ctxFor(x.de)});
+    if(v.length<20)throw new Error('ctx hits '+v.length);
+    var sample=v[0];
+    var c=ctxFor(sample.de);
+    if(!c||!c.de||!c.ar)throw new Error('ctx shape');
+    if(ctxFor('zzz')!==null)throw new Error('ctx miss should be null');
+    LOG.push('  ctx index '+keys.length+' words, hits '+v.length);
+  });
+  T('saved sentences',function(){
+    S.ssent={};save();
+    var l=LESSONS[0];
+    var line=l.dialog.lines[0][1];
+    location.hash='#/lesson/'+l.id+'/2';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('ssToggleAt')<0)throw new Error('star missing on dialogue');
+    ssToggleAt(l.id,0);
+    if(!ssHas(line))throw new Error('not saved');
+    if(ssCount()!==1)throw new Error('count '+ssCount());
+    if(ssList()[0].de!==line)throw new Error('list mismatch');
+    location.hash='#/sents';parseHash();render();
+    var h2=document.getElementById('main').innerHTML;
+    if(h2.indexOf('\u062c\u0645\u0644 \u0645\u062d\u0641\u0648\u0638\u0629')<0)throw new Error('screen missing');
+    if(h2.indexOf('ssPlayAll')<0)throw new Error('play all missing');
+    ssToggleAt(l.id,0);
+    if(ssCount()!==0)throw new Error('toggle off failed');
+    LOG.push('  saved sentences ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

@@ -862,8 +862,8 @@ function stepDialog(l){
     <b style="font-size:14px">${esc(l.dialog.t)}</b>
     <button class="btn sm gold" onclick='playDialog(${JSON.stringify(l.dialog.lines.map(x=>x[1])).replace(/"/g,"&quot;")})'>▶ اسمع الحوار</button>
   </div>
-  <div class="dlg">${l.dialog.lines.map(x=>`<div class="line">
-    <div class="who">${esc(x[0])}</div>
+  <div class="dlg">${l.dialog.lines.map((x,xi)=>`<div class="line">
+    <div class="who">${esc(x[0])}<button class="star ${ssHas(x[1])?'on':''}" title="احفط الجملة" onclick="ssToggleAt('${l.id}',${xi})">★</button></div>
     <div class="de" onclick="speak('${esc(x[1])}')">${esc(x[1])} ${ic('speaker',14)}</div>
     <div class="ar">${fmt(x[2])}</div></div>`).join('')}</div>
   ${speedRow()}
@@ -1185,7 +1185,8 @@ function viewSession(){
     <div class="big center" style="margin:16px 0 6px;direction:ltr">${esc(k)}</div>
     <div class="center" style="min-height:46px;padding:4px 0">
       ${RV.flip
-        ?`<div style="font-size:19px;font-weight:700">${esc(w.ar)}</div>${w.note?`<div class="small" style="margin-top:4px">${fmt(w.note)}</div>`:''}${wnGet(k)?`<div style="margin-top:6px;color:var(--gold);font-size:13px;unicode-bidi:plaintext">✎ ${esc(wnGet(k))}</div>`:''}`
+        ?`<div style="font-size:19px;font-weight:700">${esc(w.ar)}</div>${w.note?`<div class="small" style="margin-top:4px">${fmt(w.note)}</div>`:''}${wnGet(k)?`<div style="margin-top:6px;color:var(--gold);font-size:13px;unicode-bidi:plaintext">✎ ${esc(wnGet(k))}</div>`:''}
+        ${(function(){const c=ctxFor(k);if(!c)return '';return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="small">في جملة من الدروس</div><div style="direction:ltr;text-align:start;font-size:13.5px;margin-top:3px">${esc(c.de)}</div><div class="small" style="margin-top:2px">${esc(c.ar)}</div></div>`})()}`
         :`<div class="small">${box.hint} · فكر الأول بعدين اعرض الإجابة</div>`}
     </div>
     <div class="actions" style="margin-top:10px">
@@ -1552,6 +1553,81 @@ function ntRows(){
       </div>
     </div>`}).join('')}`:''}`;
 }
+/* ---------- v8.2: جملة السياق + جمل محفوظة (بنود 86-87) ---------- */
+let CTXI=null;
+function ctxIndex(){
+  if(CTXI)return CTXI;
+  const idx={};
+  LESSONS.forEach(function(l){
+    ((l.dialog||{}).lines||[]).forEach(function(ln){
+      const de=String(ln[1]||'').trim();
+      if(!de)return;
+      const words=norm(de).split(/[^a-z\u00e4\u00f6\u00fc\u00df]+/).filter(Boolean);
+      const seen={};
+      words.forEach(function(w){
+        if(seen[w]||w.length<3)return;
+        seen[w]=1;
+        if(!idx[w])idx[w]={de:de,ar:String(ln[2]||''),lid:l.id};
+      });
+    });
+  });
+  CTXI=idx;
+  return idx;
+}
+function ctxFor(word){
+  const w=norm(String(word||'')).split(/\s+/)[0];
+  if(!w||w.length<3)return null;
+  return ctxIndex()[w]||null;
+}
+function ssMap(){if(!S.ssent)S.ssent={};return S.ssent}
+function ssHas(de){return !!ssMap()[String(de||'').trim()]}
+function ssCount(){return Object.keys(ssMap()).length}
+function ssToggleAt(lid,i){
+  const l=lesson(lid);
+  const ln=l&&l.dialog&&l.dialog.lines?l.dialog.lines[i]:null;
+  if(!ln)return;
+  const de=String(ln[1]||'').trim();
+  if(!de)return;
+  const m=ssMap();
+  if(m[de]){delete m[de];toast('اتشالت من الجمل المحفوظة')}
+  else{m[de]={ar:String(ln[2]||''),lid:lid,who:String(ln[0]||''),d:today()};logInc('w');toast('اتحفطت في الجمل المحفوظة')}
+  save();render();
+}
+function ssDel(de){delete ssMap()[de];save();render()}
+function ssList(){
+  const m=ssMap();
+  return Object.keys(m).map(function(k){return {de:k,ar:m[k].ar||'',lid:m[k].lid||'',who:m[k].who||'',d:m[k].d||''}})
+    .sort(function(a,b){return a.d<b.d?1:(a.d>b.d?-1:0)});
+}
+function ssPlayAll(){
+  const l=ssList();
+  if(!l.length){toast('مفيش جمل محفوظة');return}
+  l.slice(0,8).forEach(function(x,i){setTimeout(function(){speak(x.de)},i*2600)});
+  toast('بيسمع '+Math.min(8,l.length)+' جملة');
+}
+function viewSents(){
+  const l=ssList();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">جمل محفوظة</h2>
+    <p class="lsub">${l.length} جملة من حوارات الدروس</p></div></div>
+  ${l.length?`<button class="btn gold" style="margin-top:12px" onclick="ssPlayAll()">${ic('speaker',16)} اسمعهم ورا بعض</button>`
+    :`<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش جمل محفوظة. دوس ★ جنب أي سطر جوّه حوار درس وهيتحفط هنا.</p></div>
+      <button class="btn" style="margin-top:12px" onclick="go('levels')">افتح المستويات</button>`}
+  ${l.map(function(x){return `<div class="card tight" style="margin-top:10px">
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <button class="iconbtn" onclick="speak('${esc(x.de)}')">${ic('speaker',16)}</button>
+      <div style="flex:1;min-width:0">
+        <p style="direction:ltr;text-align:start;font-weight:700;font-size:14px">${esc(x.de)}</p>
+        <p class="small" style="margin-top:4px">${esc(x.ar)}</p>
+      </div>
+      <button class="star" title="شيل الجملة" onclick="ssDel('${esc(x.de)}')">×</button>
+    </div>
+    ${x.lid?`<button class="btn ghost sm" style="margin-top:8px" onclick="go('lesson','${x.lid}')">افتح الدرس</button>`:''}
+  </div>`}).join('')}
+  </div>`;
+}
+
 function viewNotes(){
   const all=notesWordList().length+notesLessonList().length;
   return `<div class="wrap">
@@ -1915,6 +1991,7 @@ function viewMore(){
     [ic('speaker',20),'وضع الاستماع','اسمع كلماتك ورا بعض من غير شاشة','listen'],
     [ic('pen',20),'إملاء بالسماع','تسمع الكلمة وتكتبها بالألماني','dictation'],
     [ic('pen',20),'إملاء الجمل','تسمع جملة كاملة وتكتبها','sdict'],
+    [ic('star',20),'جمل محفوظة','احفط أي سطر من الحوارات واسمعه وقت ما تحب','sents'],
     [ic('chart',20),'سجل جلسات المراجعة','كل جلسة بتاريخها ودقتها','rvlog'],
     [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
     [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
@@ -6171,6 +6248,7 @@ function render(){
   else if(v==='listen')html=viewListen();
   else if(v==='dictation')html=viewDictation();
   else if(v==='sdict')html=viewSDict();
+  else if(v==='sents')html=viewSents();
   else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);
