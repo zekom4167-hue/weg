@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة سبعة وسبعة', 76, GOLD2)
-    ar(img, 1150, 'إملاء بالسماع ودقة كل مستوى', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة سبعة وتمانية', 76, GOLD2)
+    ar(img, 1150, 'الساعة بالألماني وبحث في ملاحظاتك', 42, MUT, reg=True)
     return img
 
 
@@ -160,15 +160,17 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/57-dictation.png', 5.5),
-    ('shot', f'{SHOTS}/58-dictation-result.png', 5.0),
-    ('shot', f'{SHOTS}/59-progress-acc.png', 5.0),
+    ('shot', f'{SHOTS}/60-clock.png', 5.0),
+    ('shot', f'{SHOTS}/61-clock-quiz.png', 5.5),
+    ('shot', f'{SHOTS}/62-notes-search.png', 5.0),
+    ('shot', f'{SHOTS}/63-dict-review.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/57-dictation.png': 'اسمع الكلمة واكتبها',
-    f'{SHOTS}/58-dictation-result.png': 'شوف غلطاتك في الإملاء',
-    f'{SHOTS}/59-progress-acc.png': 'دقة كل مستوى في التقدم',
+    f'{SHOTS}/60-clock.png': 'مدرّب الساعة بالألماني',
+    f'{SHOTS}/61-clock-quiz.png': 'تشوف الوقت وتختار الجملة الصح',
+    f'{SHOTS}/62-notes-search.png': 'ابحث في كل ملاحظاتك',
+    f'{SHOTS}/63-dict-review.png': 'راجع غلطات الإملاء على طول',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

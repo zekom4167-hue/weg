@@ -1163,7 +1163,7 @@ function viewSession(){
   const box=BOXES[w.box-1];
   return `<div class="wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
-    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':RV.mode==='early'?'مراجعة بدري':RV.mode==='lesson'?'كلمات الدرس':'مراجعة النهارده'}</b>
+    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':RV.mode==='early'?'مراجعة بدري':RV.mode==='lesson'?'كلمات الدرس':RV.mode==='dict'?'غلطات الإملاء':'مراجعة النهارده'}</b>
     <span class="pill">${RV.i+1} من ${RV.queue.length}</span>
   </div>
   <div class="bar"><i style="width:${pct(RV.i,RV.queue.length)}%"></i></div>
@@ -1495,16 +1495,35 @@ function noteDel(id){
   toast('ملاحظة الدرس اتشالت');
   render();
 }
-function viewNotes(){
-  const wl=notesWordList(), ll=notesLessonList(), tot=wl.length+ll.length;
-  return `<div class="wrap">
-  <div class="lhead"><button class="back" onclick="go('more')">›</button>
-    <div><h2 class="ltitle" style="font-size:19px">ملاحظاتي</h2><p class="lsub">${tot} ملاحظة — كلمات ودروس</p></div></div>
-  ${tot
-    ?`<button class="btn gold" style="margin-top:12px" onclick="exportNotes()">${ic('download',16)} نزّل كل ملاحظاتي في ملف</button>`
-    :`<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش ملاحظات. دوس ✎ جنب أي كلمة في القاموس، أو زرار القلم جوه أي درس.</p></div>
-      <button class="btn" style="margin-top:12px" onclick="go('dict')">افتح القاموس</button>`}
-  ${wl.length?`<div class="sectitle"><h2>كلمات (${wl.length})</h2><a onclick="go('dict')">القاموس ›</a></div>
+let NTS={q:''};
+function ntMatch(x,q){
+  const f=[x.de,x.ar,x.note,x.title,x.level];
+  for(let i=0;i<f.length;i++){if(String(f[i]||'').toLowerCase().indexOf(q)>=0)return true}
+  return false;
+}
+function notesWordFiltered(){
+  const q=String(NTS.q||'').trim().toLowerCase();
+  const l=notesWordList();
+  return q?l.filter(function(x){return ntMatch(x,q)}):l;
+}
+function notesLessonFiltered(){
+  const q=String(NTS.q||'').trim().toLowerCase();
+  const l=notesLessonList();
+  return q?l.filter(function(x){return ntMatch(x,q)}):l;
+}
+function ntCountLine(){
+  const w=notesWordFiltered().length,l=notesLessonFiltered().length;
+  return (NTS.q?('نتايج البحث: '+(w+l)+' ملاحظة'):((w+l)+' ملاحظة — كلمات ودروس'));
+}
+function ntSetQ(v){
+  NTS.q=v;
+  const c=document.getElementById('ntcount');if(c)c.textContent=ntCountLine();
+  const el=document.getElementById('ntlist');if(el)el.innerHTML=ntRows();
+}
+function ntRows(){
+  const wl=notesWordFiltered(), ll=notesLessonFiltered();
+  if(!wl.length&&!ll.length)return `<div class="empty">مفيش ملاحظة فيها «${esc(NTS.q)}». جرّب كلمة تانية.</div>`;
+  return `${wl.length?`<div class="sectitle"><h2>كلمات (${wl.length})</h2><a onclick="go('dict')">القاموس ›</a></div>
     ${wl.map(function(w){return `<div class="card tight" style="margin-top:10px">
       <div style="display:flex;align-items:flex-start;gap:10px">
         <button class="iconbtn" onclick="speak('${esc(w.de)}')">${ic('speaker',16)}</button>
@@ -1523,7 +1542,19 @@ function viewNotes(){
         <button class="btn ghost" onclick="go('lesson','${l.id}')">افتح الدرس</button>
         <button class="btn ghost" onclick="noteDel('${l.id}')">شيل الملاحظة</button>
       </div>
-    </div>`}).join('')}`:''}
+    </div>`}).join('')}`:''}`;
+}
+function viewNotes(){
+  const all=notesWordList().length+notesLessonList().length;
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">ملاحظاتي</h2><p class="lsub" id="ntcount">${ntCountLine()}</p></div></div>
+  ${all
+    ?`<input class="inp" id="ntq" style="direction:rtl;text-align:start;margin-top:12px" placeholder="ابحث في ملاحظاتك… (كلمة أو نص الملاحظة)" value="${esc(NTS.q)}" oninput="ntSetQ(this.value)">
+      <button class="btn gold" style="margin-top:10px" onclick="exportNotes()">${ic('download',16)} نزّل كل ملاحظاتي في ملف</button>`
+    :`<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش ملاحظات. دوس ✎ جنب أي كلمة في القاموس، أو زرار القلم جوه أي درس.</p></div>
+      <button class="btn" style="margin-top:12px" onclick="go('dict')">افتح القاموس</button>`}
+  <div id="ntlist">${ntRows()}</div>
   </div>`;
 }
 
@@ -1867,6 +1898,7 @@ function viewMore(){
     [ic('star',20),'الإنجازات','شارات بتتفتح مع كل خطوة','achv'],
     [ic('target',20),'هدف يومي','تحدد دقايق وتتابع نفسك','goal'],
     [ic('abc',20),'تدريب الأرقام','أرقام وأسعار بالسماع','nums'],
+    [ic('bell',20),'الساعة بالألماني','كام الساعة؟ اختار الجملة الصح','clock'],
     [ic('download',20),'نسخة احتياطية','صدّر تقدّمك واسترجعه','backup'],
     [ic('speaker',20),'عبارات جاهزة','جمل للكلام والكتابة والامتحان','phrases'],
     [ic('abc',20),'الأفعال الشاذة','أهم تلات صيغ لكل فعل','irregular'],
@@ -5791,6 +5823,16 @@ function dctCheck(){
   render();
   speak(DCT.list[DCT.i]);
 }
+function dctReviewWrong(){
+  const wrong=DCT.res.filter(function(x){return !x.good}).map(function(x){return x.de});
+  const keys=wrong.filter(function(k){return !!S.saved[k]});
+  const missing=wrong.length-keys.length;
+  if(!keys.length){toast('الغلطات مش في المحفوظات — احفظ الكلمة بـ ★ الأول');return}
+  DCT={on:false,list:[],i:0,val:'',ok:0,no:0,done:false,res:[]};
+  startReviewList(keys,'dict');
+  if(missing)toast('اتجاهلنا '+missing+' كلمة مش محفوظة');
+}
+
 function viewDictation(){
   if(!DCT.on&&!DCT.done){
     const pool=dctPool();
@@ -5824,6 +5866,7 @@ function viewDictation(){
         return `<div class="rowline"><b style="direction:ltr">${esc(x.de)}</b><span style="direction:ltr">${esc(x.got||'—')}</span></div>`;
       }).join('')}
     </div>`:'<div class="flash" style="margin-top:12px">كل الكلمات صح — إملاء ممتاز.</div>'}
+    ${wrong.length?`<button class="btn" style="margin-top:12px" onclick="dctReviewWrong()">${ic('refresh',16)} راجع غلطات الإملاء (${wrong.length})</button>`:''}
     <button class="btn gold" style="margin-top:12px" onclick="dctStart()">${ic('refresh',16)} جرّب تاني</button>
     <button class="btn ghost" style="margin-top:8px" onclick="dctStop()">رجوع</button>
     </div>`;
@@ -5847,6 +5890,114 @@ function viewDictation(){
     </div>
   </div>
   <p class="small center" style="margin-top:12px">${DCT.ok} صح · ${DCT.no} غلط لحد دلوقتي</p>
+  </div>`;
+}
+
+/* ---------- v7.8: مدرّب الساعة بالألماني (بند ٧٧) ---------- */
+const TCLK=[
+ {h:3,H:15,m:0,de:'Es ist drei Uhr',ar:'الساعة تلاتة بالظبط'},
+ {h:3,H:15,m:5,de:'fünf nach drei',ar:'تلاتة وخمس دقايق'},
+ {h:3,H:15,m:10,de:'zehn nach drei',ar:'تلاتة وعشر دقايق'},
+ {h:3,H:15,m:15,de:'Viertel nach drei',ar:'تلاتة وربع'},
+ {h:3,H:15,m:20,de:'zwanzig nach drei',ar:'تلاتة وتلت'},
+ {h:3,H:15,m:25,de:'fünf vor halb vier',ar:'خمسة قبل التلاتة والنص'},
+ {h:3,H:15,m:30,de:'halb vier',ar:'تلاتة ونص — halb vier معناها نص للتلاتة مش نص لأربعة'},
+ {h:3,H:15,m:35,de:'fünf nach halb vier',ar:'تلاتة ونص وخمس دقايق'},
+ {h:3,H:15,m:40,de:'zwanzig vor vier',ar:'أربعة إلا تلت'},
+ {h:3,H:15,m:45,de:'Viertel vor vier',ar:'أربعة إلا ربع'},
+ {h:3,H:15,m:50,de:'zehn vor vier',ar:'أربعة إلا عشر دقايق'},
+ {h:3,H:15,m:55,de:'fünf vor vier',ar:'أربعة إلا خمس دقايق'},
+ {h:7,H:19,m:30,de:'halb acht',ar:'سبعة ونص'},
+ {h:7,H:19,m:15,de:'Viertel nach sieben',ar:'سبعة وربع'},
+ {h:9,H:21,m:15,de:'Viertel nach neun',ar:'تسعة وربع'},
+ {h:11,H:23,m:45,de:'Viertel vor zwölf',ar:'إحداشر إلا ربع'},
+ {h:6,H:18,m:20,de:'zwanzig nach sechs',ar:'ستة وتلت'},
+ {h:1,H:13,m:40,de:'zwanzig vor zwei',ar:'واحد إلا تلت'},
+ {h:5,H:17,m:50,de:'zehn vor sechs',ar:'خمسة إلا عشر دقايق'},
+ {h:8,H:20,m:5,de:'fünf nach acht',ar:'تمانية وخمس دقايق'},
+ {h:10,H:22,m:25,de:'fünf vor halb elf',ar:'خمسة قبل العشرة والنص'},
+ {h:12,H:12,m:35,de:'fünf nach halb eins',ar:'اتناشر ونص وخمس دقايق'},
+ {h:2,H:14,m:10,de:'zehn nach zwei',ar:'اتنين وعشر دقايق'},
+ {h:4,H:16,m:55,de:'fünf vor fünf',ar:'أربعة إلا خمس دقايق'},
+ {h:9,H:21,m:45,de:'Viertel vor zehn',ar:'تسعة إلا ربع'},
+ {h:6,H:18,m:0,de:'sechs Uhr',ar:'ستة بالظبط'},
+ {h:11,H:23,m:30,de:'halb zwölf',ar:'إحداشر ونص'},
+ {h:1,H:13,m:15,de:'Viertel nach eins',ar:'واحد وربع'}
+];
+let CLK={mode:'home',qs:[],i:0,pick:null,score:0};
+function clkFmt(n){return n<10?'0'+n:String(n)}
+function clkBuild(){
+  const pool=shuffleArr(TCLK.slice()).slice(0,8);
+  return pool.map(function(it){
+    const others=shuffleArr(TCLK.filter(function(x){return x.de!==it.de}).map(function(x){return x.de})).slice(0,3);
+    const o=shuffleArr([it.de].concat(others));
+    return {h:it.h,H:it.H,m:it.m,de:it.de,ar:it.ar,o:o,a:o.indexOf(it.de)};
+  });
+}
+function clkStart(){
+  CLK={mode:'quiz',qs:clkBuild(),i:0,pick:null,score:0};
+  if(route.v!=='clock'){go('clock');return}
+  window.scrollTo(0,0);render();
+}
+function clkPick(j){
+  if(CLK.pick!==null)return;
+  CLK.pick=j;
+  const q=CLK.qs[CLK.i];
+  if(j===q.a){CLK.score++;S.xp+=3}
+  else addMis('clk|'+q.h+':'+q.m,'كام الساعة '+q.h+':'+clkFmt(q.m)+'؟',q.de,q.o[j],'مدرّب الساعة');
+  save();render();
+}
+function clkNext(){
+  if(CLK.i+1>=CLK.qs.length){
+    S.clkBest=Math.max(S.clkBest||0,CLK.score);
+    CLK.mode='res';save();window.scrollTo(0,0);render();return;
+  }
+  CLK.i++;CLK.pick=null;window.scrollTo(0,0);render();
+}
+function viewClock(){
+  if(CLK.mode==='quiz'){
+    const q=CLK.qs[CLK.i];
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="CLK.mode='home';render()">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">الساعة بالألماني</h2><p class="lsub">سؤال ${CLK.i+1} من ${CLK.qs.length}</p></div></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${pct(CLK.i,CLK.qs.length)}%"></i></div>
+    <div class="card center" style="margin-top:12px">
+      <p class="small">إزاي بنقول الساعة دي بالألماني؟</p>
+      <b style="font-size:40px;direction:ltr;display:block;margin:8px 0 2px">${q.h}:${clkFmt(q.m)}</b>
+      <p class="small" style="direction:ltr">${q.H}:${clkFmt(q.m)}</p>
+    </div>
+    <div style="margin-top:12px">
+      ${q.o.map(function(o,j){let cls='qopt';if(CLK.pick!==null){if(j===q.a)cls+=' ok';else if(j===CLK.pick)cls+=' bad'}
+        return `<button class="${cls}" onclick="clkPick(${j})"><span class="k">${'ABCD'[j]}</span><span class="v" style="direction:ltr">${esc(o)}</span></button>`}).join('')}
+    </div>
+    ${CLK.pick!==null?`<div class="card tight" style="margin-top:10px"><p class="small">${esc(q.ar)}</p></div>`:''}
+    <div class="actions" style="margin-top:12px"><button class="btn" onclick="clkNext()" ${CLK.pick===null?'style="opacity:.45"':''}>${CLK.i+1>=CLK.qs.length?'شوف النتيجة':'السؤال اللي بعده'}</button></div>
+    </div>`;
+  }
+  if(CLK.mode==='res'){
+    const tot=CLK.qs.length,acc=tot?Math.round(CLK.score*100/tot):0;
+    return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">نتيجة مدرّب الساعة</h2><p class="lsub">${CLK.score} من ${tot}</p></div></div>
+    <div class="card center" style="margin-top:14px">
+      <div class="ring big">${ring(acc)}<b>${acc}%</b></div>
+      <p style="margin-top:8px">${CLK.score} صح · ${tot-CLK.score} غلط</p>
+      <p class="small" style="margin-top:6px">أحسن نتيجة: ${S.clkBest||CLK.score} من ${tot}</p>
+    </div>
+    <button class="btn gold" style="margin-top:12px" onclick="clkStart()">${ic('refresh',16)} جولة جديدة</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="CLK.mode='home';render()">رجوع</button>
+    </div>`;
+  }
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">الساعة بالألماني</h2><p class="lsub">كام الساعة؟ اختار الجملة الصح</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <b>القاعدة في سطرين</b>
+    <p class="small" style="margin-top:6px">nach يعني بعد الساعة · vor يعني قبل الساعة · Viertel يعني ربع</p>
+    <p class="small" style="margin-top:6px">halb vier معناها تلاتة ونص، مش أربعة ونص. الألماني بيعد للنصاية اللي جاية.</p>
+  </div>
+  <button class="btn gold" style="margin-top:14px" onclick="clkStart()">${ic('bell',16)} ابدأ ٨ أسئلة</button>
+  <p class="small center" style="margin-top:12px">الأوقات كلها بعد الضهر — ٣:٠٠ يعني ١٥:٠٠.</p>
   </div>`;
 }
 
@@ -5909,6 +6060,7 @@ function render(){
   else if(v==='progress')html=viewProgress();
   else if(v==='listen')html=viewListen();
   else if(v==='dictation')html=viewDictation();
+  else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);
   else if(v==='goethe')html=viewGoethe();

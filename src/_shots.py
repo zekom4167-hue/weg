@@ -139,6 +139,13 @@ shots = [
      'setTimeout(function(){var b=document.querySelector("[onclick=\'exportWordsCsv()\']");if(b){window.scrollTo(0,b.getBoundingClientRect().top+window.scrollY-520)}},350)'),
     ('36-mis-search', '#/mis', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){addMis("m1","إيه الأداة الصح: ___ Mutter?","Die","Der","اختبار درس a1-1");addMis("m2","Guten ___","Morgen","Nacht","امتحان جوته A1");addMis("m3","إيه معنى Haus?","البيت","الشجرة","اختبار كلماتي");MISQ="Morgen";location.hash="#/mis";parseHash();render()},120)'),
+    ('60-clock', '#/clock', dict(done_levels=['A1'], extra_saved=24), ''),
+    ('61-clock-quiz', '#/clock', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){clkStart();clkPick(CLK.qs[0].a)},140)'),
+    ('62-notes-search', '#/notes', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var v=allVocab();S.wn={};S.wn[v[0].de]="\u062f\u0647 \u0628\u064a\u062a \u0627\u0644\u0639\u064a\u0644\u0629";S.wn[v[1].de]="\u0643\u0644\u0645\u0629 \u0633\u0647\u0644\u0629";save();NTS={q:"\u0628\u064a\u062a"};location.hash="#/notes";parseHash();render()},140)'),
+    ('63-dict-review', '#/dictation', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){dctStart();for(var i=0;i<10&&!DCT.done;i++){if(i===2){dctSet("falsch")}else{dctSet(DCT.list[DCT.i])}dctCheck()}render()},80)'),
 ]
 _ONLY = os.environ.get('ONLY', '')
 for spec in [x for x in shots if not _ONLY or x[0].startswith(_ONLY)]:

@@ -553,6 +553,60 @@ setTimeout(function(){
     if(lines.length!==2)throw new Error('rows '+lines.length);
     LOG.push('  csv '+lines.length+' rows, '+t.length+' chars');
   });
+  T('clock trainer',function(){
+    if(TCLK.length<24)throw new Error('pool '+TCLK.length);
+    var qs=clkBuild();
+    if(qs.length!==8)throw new Error('qs '+qs.length);
+    qs.forEach(function(q){
+      if(q.o.length!==4)throw new Error('opts '+q.o.length);
+      if(q.o[q.a]!==q.de)throw new Error('answer index');
+      if(q.o.filter(function(x){return x===q.de}).length!==1)throw new Error('dup answer');
+    });
+    location.hash='#/clock';parseHash();render();
+    var h0=document.getElementById('main').innerHTML;
+    if(h0.indexOf('\u0627\u0644\u0633\u0627\u0639\u0629 \u0628\u0627\u0644\u0623\u0644\u0645\u0627\u0646\u064a')<0)throw new Error('clock home missing');
+    clkStart();
+    if(CLK.mode!=='quiz')throw new Error('mode '+CLK.mode);
+    clkPick(CLK.qs[0].a);
+    if(CLK.score!==1)throw new Error('score '+CLK.score);
+    for(var i=0;i<8;i++){if(CLK.pick===null){clkPick(CLK.qs[CLK.i].a)}clkNext()}
+    if(CLK.mode!=='res')throw new Error('res mode '+CLK.mode);
+    if((S.clkBest||0)<8)throw new Error('best '+S.clkBest);
+    LOG.push('  clock 8/8 best='+S.clkBest);
+  });
+  T('notes search',function(){
+    var v0=allVocab()[0], v1=allVocab()[1];
+    S.wn={};S.wn[v0.de]='\u0645\u0644\u0627\u062d\u0637\u0629 \u0639\u0646 \u0627\u0644\u0628\u064a\u062a';S.wn[v1.de]='\u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629';save();
+    NTS={q:''};
+    if(notesWordFiltered().length!==2)throw new Error('all '+notesWordFiltered().length);
+    NTS={q:'\u0627\u0644\u0628\u064a\u062a'};
+    if(notesWordFiltered().length!==1)throw new Error('filter '+notesWordFiltered().length);
+    if(notesWordFiltered()[0].de!==v0.de)throw new Error('wrong hit');
+    location.hash='#/notes';parseHash();render();
+    var html=document.getElementById('main').innerHTML;
+    if(html.indexOf('ntq')<0)throw new Error('search input missing');
+    ntSetQ('');
+    if(document.getElementById('ntlist').innerHTML.indexOf('\u062d\u0627\u062c\u0629 \u062a\u0627\u0646\u064a\u0629')<0)throw new Error('reset rows');
+    NTS={q:''};
+    LOG.push('  notes filter ok');
+  });
+  T('dictation review wrong',function(){
+    var a=allVocab()[0],b=allVocab()[1];
+    S.saved={};
+    S.saved[a.de]={ar:a.ar,box:2,seen:2,ok:1,lapses:1,due:'2026-12-10',m:false,lesson:a.lesson};
+    S.saved[b.de]={ar:b.ar,box:2,seen:2,ok:1,lapses:1,due:'2026-12-10',m:false,lesson:b.lesson};
+    save();
+    DCT={on:true,list:[a.de,b.de],i:2,val:'',ok:0,no:2,done:true,res:[{de:a.de,got:'x',good:false},{de:b.de,got:'y',good:false}]};
+    location.hash='#/dictation';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('\u0631\u0627\u062c\u0639 \u063a\u0644\u0637\u0627\u062a \u0627\u0644\u0625\u0645\u0644\u0627\u0621')<0)throw new Error('review btn missing');
+    dctReviewWrong();
+    if(RV.mode!=='dict')throw new Error('mode '+RV.mode);
+    if(RV.queue.length!==2)throw new Error('queue '+RV.queue.length);
+    location.hash='#/review';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('\u063a\u0644\u0637\u0627\u062a \u0627\u0644\u0625\u0645\u0644\u0627\u0621')<0)throw new Error('label missing');
+    endReview();
+    LOG.push('  dict review queue=2');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });
