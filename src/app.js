@@ -1809,7 +1809,7 @@ function lqStart(){
     const opts = shuffleArr([x.ar].concat(others));
     return {de: x.de, ar: x.ar, opts: opts, ans: opts.indexOf(x.ar), lid: x.lid};
   });
-  LQ = {on: true, list: list, i: 0, pick: -1, ok: 0, no: 0, done: false};
+  LQ = {on: true, list: list, i: 0, pick: -1, ok: 0, no: 0, done: false, wrong: []};
   if (route.v !== 'lquiz') { go('lquiz'); return }
   speak(list[0].de); render();
 }
@@ -1820,12 +1820,59 @@ function lqPick(j){
   const it = LQ.list[LQ.i];
   if (!it) return;
   LQ.pick = j;
-  if (j === it.ans) { LQ.ok++; logInc('q') } else { LQ.no++ }
+  if (j === it.ans) { LQ.ok++; logInc('q') } else { LQ.no++; if (!LQ.wrong) LQ.wrong = []; LQ.wrong.push({de: it.de, ar: it.ar, lid: it.lid}) }
   render();
 }
 function lqNext(){
-  if (LQ.i + 1 >= LQ.list.length) { LQ.done = true; render(); return }
+  if (LQ.i + 1 >= LQ.list.length) { LQ.done = true; lqLogPush(); render(); return }
   LQ.i++; LQ.pick = -1; window.scrollTo(0, 0); speak(LQ.list[LQ.i].de); render();
+}
+/* ---------- v8.7: سجل جلسات الاستماع + حفظ الجمل الغلط (بنود 97-98) ---------- */
+function lqLogPush(){
+  if (!S.lqlog) S.lqlog = [];
+  S.lqlog.unshift({d: today(), ok: LQ.ok, n: LQ.ok + LQ.no});
+  if (S.lqlog.length > 40) S.lqlog.length = 40;
+  save();
+}
+function lqAvg(){
+  const l = S.lqlog || [];
+  if (!l.length) return null;
+  let ok = 0, n = 0;
+  l.forEach(function(x){ ok += x.ok || 0; n += x.n || 0 });
+  return {ok: ok, n: n, pct: n ? Math.round(ok * 100 / n) : 0, sessions: l.length};
+}
+function lqSaveWrong(){
+  const w = LQ.wrong || [];
+  if (!w.length) { toast('مفيش جمل غلط'); return }
+  const m = ssMap();
+  let added = 0;
+  w.forEach(function(x){
+    if (m[x.de]) return;
+    m[x.de] = {ar: x.ar || '', lid: x.lid || '', who: '', d: today(), note: 'من اختبار الاستماع'};
+    added++;
+  });
+  save();
+  toast(added ? 'اتحفظت ' + added + ' جملة في جمل محفوظة' : 'الجمل كانت محفوظة قبل كده');
+  render();
+}
+function viewLqLog(){
+  const l = S.lqlog || [], a = lqAvg();
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('lquiz')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">سجل جلسات الاستماع</h2>
+    <p class="lsub">${l.length} جلسة</p></div></div>
+  ${a ? `<div class="card tight" style="margin-top:12px;text-align:center">
+      <div style="font-size:30px;font-weight:800;color:var(--gold)">${a.pct}%</div>
+      <p class="small" style="margin-top:4px">متوسط دقتك في ${a.sessions} جلسة · ${a.ok} من ${a.n} جملة</p>
+    </div>
+    ${l.map(function(x){ return `<div class="card tight" style="margin-top:8px;display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><b style="font-size:14px">${x.ok} من ${x.n}</b>
+        <p class="small" style="margin-top:2px">${esc(x.d)}</p></div>
+      <div style="color:var(--gold);font-weight:800">${x.n ? Math.round(x.ok * 100 / x.n) : 0}%</div>
+    </div>` }).join('')}`
+    : `<div class="card tight" style="margin-top:12px"><p class="small">لسه مفيش جلسات. ابدأ جلسة استماع وهتتسجل هنا لوحدها.</p></div>
+      <button class="btn gold" style="margin-top:12px" onclick="lqStart()">ابدأ جلسة استماع</button>`}
+  </div>`;
 }
 function viewLQuiz(){
   const l = LQ.list;
@@ -1833,7 +1880,8 @@ function viewLQuiz(){
     return `<div class="wrap"><div class="lhead"><button class="back" onclick="go('more')">›</button>
       <div><h2 class="ltitle" style="font-size:19px">استماع واختار المعنى</h2></div></div>
       <div class="card tight" style="margin-top:12px"><p class="small">تسمع جملة من حوارات الدروس وتختار الترجمة الصح من أربع. ٨ جمل في الجلسة.</p></div>
-      <button class="btn gold" style="margin-top:12px" onclick="lqStart()">${ic('speaker', 16)} ابدأ ٨ جمل</button></div>`;
+      <button class="btn gold" style="margin-top:12px" onclick="lqStart()">${ic('speaker', 16)} ابدأ ٨ جمل</button>
+      ${(S.lqlog && S.lqlog.length) ? `<button class="btn ghost" style="margin-top:8px" onclick="go('lqlog')">سجل جلساتك — متوسط ${lqAvg().pct}%</button>` : ''}</div>`;
   }
   if (LQ.done) {
     const tot = LQ.ok + LQ.no;
@@ -1843,6 +1891,8 @@ function viewLQuiz(){
         <div style="font-size:34px;font-weight:800;color:var(--gold)">${LQ.ok}/${tot}</div>
         <p class="small" style="margin-top:6px">${LQ.no ? `فيه ${LQ.no} جملة تسمعها تاني` : 'كله صح — سمعك بقى أحسن'}</p>
         <button class="btn gold" style="margin-top:12px" onclick="lqStart()">جلسة تانية</button>
+        ${(LQ.wrong && LQ.wrong.length) ? `<button class="btn" style="margin-top:8px" onclick="lqSaveWrong()">احفظ الجمل اللي غلطت فيها (${LQ.wrong.length})</button>` : ''}
+        <button class="btn ghost" style="margin-top:8px" onclick="go('lqlog')">شوف سجل جلساتك</button>
       </div></div>`;
   }
   const it = l[LQ.i];
@@ -2364,6 +2414,7 @@ function viewMore(){
     [ic('pen',20),'إملاء الجمل','تسمع جملة كاملة وتكتبها','sdict'],
     [ic('star',20),'جمل محفوظة','احفط أي سطر من الحوارات واسمعه وقت ما تحب','sents'],
     [ic('speaker',20),'استماع واختار المعنى','تسمع جملة وتختار الترجمة الصح','lquiz'],
+    [ic('chart',20),'سجل جلسات الاستماع','دقتك في كل جلسة استماع ومتوسطها','lqlog'],
     [ic('abc',20),'أفعال مع حروف الجر','٢٠ فعل بحرف الجر الصح واختبار','vprep'],
     [ic('book',20),'كلماتي في جمل','كل كلمة حفظتها في جملة حقيقية من الدروس','wctx'],
     [ic('chart',20),'سجل جلسات المراجعة','كل جلسة بتاريخها ودقتها','rvlog'],
@@ -6628,6 +6679,7 @@ function render(){
   else if(v==='lquiz')html=viewLQuiz();
   else if(v==='vprep')html=viewVPrep();
   else if(v==='wctx')html=viewWCtx();
+  else if(v==='lqlog')html=viewLqLog();
   else if(v==='clock')html=viewClock();
   else if(v==='rvlog')html=viewRvLog();
   else if(v==='cert')html=viewCert(route.id);

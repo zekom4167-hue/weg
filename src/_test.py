@@ -815,6 +815,34 @@ setTimeout(function(){
     S.ssent={};save();
     LOG.push('  sentence note ok');
   });
+  T('listening session log',function(){
+    S.lqlog=[];save();
+    LQ={on:true,list:[{de:'a b c',ar:'x',opts:['x','y','z','w'],ans:0,lid:LESSONS[0].id}],i:0,pick:-1,ok:0,no:0,done:false,wrong:[]};
+    lqPick(2);
+    if(LQ.wrong.length!==1)throw new Error('wrong not tracked');
+    lqNext();
+    if(!LQ.done)throw new Error('not done');
+    if((S.lqlog||[]).length!==1)throw new Error('log not pushed');
+    if(S.lqlog[0].n!==1||S.lqlog[0].ok!==0)throw new Error('log values '+JSON.stringify(S.lqlog[0]));
+    location.hash='#/lqlog';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('\u0633\u062c\u0644 \u062c\u0644\u0633\u0627\u062a \u0627\u0644\u0627\u0633\u062a\u0645\u0627\u0639')<0)throw new Error('log screen missing');
+    if(h.indexOf('0%')<0)throw new Error('percent missing');
+    S.lqlog=[];save();
+    LOG.push('  listening session log ok');
+  });
+  T('save wrong sentences',function(){
+    S.ssent={};S.lqlog=[];save();
+    var it={de:'Ich warte auf den Bus.',ar:'\u0628\u0633\u062a\u0646\u0649 \u0627\u0644\u0623\u062a\u0648\u0628\u064a\u0633',lid:LESSONS[0].id};
+    LQ={on:true,list:[it],i:0,pick:-1,ok:0,no:0,done:true,wrong:[it]};
+    lqSaveWrong();
+    if(!ssHas(it.de))throw new Error('not saved');
+    if(ssList()[0].note!=='\u0645\u0646 \u0627\u062e\u062a\u0628\u0627\u0631 \u0627\u0644\u0627\u0633\u062a\u0645\u0627\u0639')throw new Error('note '+ssList()[0].note);
+    lqSaveWrong();
+    if(ssCount()!==1)throw new Error('duplicate save '+ssCount());
+    S.ssent={};save();
+    LOG.push('  save wrong sentences ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });
