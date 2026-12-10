@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -227,6 +227,69 @@ setTimeout(function(){
     var h=document.getElementById('main').innerHTML;
     if(h.indexOf('ملاحظتي على الدرس')<0||h.indexOf('ملاحظة تجريبية')<0)throw new Error('note not shown');
     LN_ON=false;
+  });
+  T('word note',function(){
+    var WD=allVocab()[0].de;
+    location.hash='#/dict';parseHash();render();
+    wnSet(WD,'ملاحظة على كلمة البيت');
+    if(wnGet(WD)!=='ملاحظة على كلمة البيت')throw new Error('note not saved');
+    if(wnCount()<1)throw new Error('wnCount 0');
+    dq=WD;dl='all';location.hash='#/dict';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('ملاحظة على كلمة البيت')<0)throw new Error('note not shown in dict');
+    wnOpen(WD);
+    if(WN_OPEN!==WD)throw new Error('editor not open');
+    if(document.getElementById('main').innerHTML.indexOf('wnote')<0)throw new Error('editor missing');
+    dl='wnotes';renderDictList();
+    if(document.getElementById('dlist').innerHTML.indexOf(WD)<0)throw new Error('wnotes filter missing');
+    dl='all';dq='ملاحظة على';renderDictList();
+    if(document.getElementById('dlist').innerHTML.indexOf(WD)<0)throw new Error('note search failed');
+    dq='';dl='all';wnOpen(WD);
+    if(WN_OPEN!=='')throw new Error('editor not closed');
+    wnSet(WD,'');
+    if(wnGet(WD)!=='')throw new Error('note not cleared');
+  });
+  T('mistake search',function(){
+    S.mis={};save();
+    addMis('k1','إيه الأداة الصح: ___ Mutter?','Die','Der','اختبار درس a1-1');
+    addMis('k2','إيه معنى Haus?','البيت','الشجرة','اختبار كلماتي');
+    addMis('k3','Guten ___ (في الصبح)','Morgen','Nacht','امتحان جوته A1');
+    location.hash='#/mis';parseHash();render();
+    if(misFiltered().length!==3)throw new Error('filter all '+misFiltered().length);
+    misSetF('lesson');if(misFiltered().length!==1)throw new Error('lesson filter');
+    misSetF('exam');if(misFiltered().length!==1)throw new Error('exam filter');
+    misSetF('other');if(misFiltered().length!==1)throw new Error('other filter');
+    misSetF('all');
+    misSetQ('Mutter');if(misFiltered().length!==1)throw new Error('q search');
+    misSetQ('البيت');if(misFiltered().length!==1)throw new Error('arabic search');
+    misSetQ('جوته');if(misFiltered().length!==1)throw new Error('where search');
+    if(document.getElementById('mislist').innerHTML.indexOf('مفيش غلطة')>-1)throw new Error('list empty');
+    misSetQ('zzzz');
+    if(misFiltered().length!==0)throw new Error('no-match');
+    if(document.getElementById('mislist').innerHTML.indexOf('مفيش غلطة')<0)throw new Error('empty state missing');
+    misSetQ('');
+    location.hash='#/mis';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('mislist')<0)throw new Error('search box missing');
+  });
+  T('my plan',function(){
+    location.hash='#/myplan';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('خطتي النهارده')<0)throw new Error('title missing');
+    if(h.indexOf('undefined')>-1)throw new Error('undefined in view');
+    var steps=myPlanSteps();
+    if(steps.length!==5)throw new Error('steps '+steps.length);
+    steps.forEach(function(s){if(!s.t||!s.s)throw new Error('step text missing')});
+    var dn=myPlanDone();
+    if(dn<0||dn>5)throw new Error('done count '+dn);
+    S.saved={'Haus':{ar:'البيت',note:'',lesson:'a1-1',box:1,due:'2026-12-09',seen:1,ok:0,lapses:1,m:false}};save();
+    if(myPlanSteps()[0].done)throw new Error('review step open expected with due words');
+    if(myPlanSteps()[1].done)throw new Error('hard step open expected with a lapsed word');
+    S.saved={};S.qz={'a1-1':2,'a1-2':3};S.done={'a1-1':true,'a1-2':true};save();
+    var w=myWeakLevel();
+    if(!w)throw new Error('weak level missing');
+    LOG.push('  weak '+w.lv+' acc='+w.acc+' n='+w.n+' mis='+w.miss);
+    location.hash='#/myplan';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('أضعف مستوى')<0)throw new Error('weak card missing');
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}

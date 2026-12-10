@@ -194,22 +194,25 @@ function misArr(){const m=S.mis||{};return Object.keys(m).map(function(k){return
 function clearMis(){S.mis={};save();render()}
 function viewMis(){
   const list=misArr();
+  const fl=[['all','الكل'],['lesson','اختبارات الدروس'],['exam','امتحانات جوته'],['other','اختبار كلماتي']];
   if(!list.length)return `<div class="wrap">
     <div class="lhead"><button class="back" onclick="go('more')">›</button>
       <div><h2 class="ltitle" style="font-size:19px">أخطائي</h2><p class="lsub">كل سؤال غلطت فيه بيتسجل هنا لوحده</p></div></div>
     <div class="card tight" style="margin-top:12px"><p class="small">مفيش أخطاء لحد دلوقتي. اعمل اختبار درس أو امتحان جوته، وأي غلطة هتظهر هنا عشان تراجعها.</p></div>
     <button class="btn" style="margin-top:12px" onclick="go('wordsquiz')">اختبار كلماتي · ١٠ أسئلة</button></div>`;
+  const shown=misFiltered().length;
   return `<div class="wrap">
   <div class="lhead"><button class="back" onclick="go('more')">›</button>
     <div><h2 class="ltitle" style="font-size:19px">أخطائي</h2><p class="lsub">راجع الغلطات قبل ما تنساها</p></div></div>
-  <div class="card" style="margin-top:12px"><div class="rowline"><b>عدد الأخطاء المسجّلة</b><span>${list.length}</span></div></div>
-  ${list.slice(0,60).map(function(m){return `<div class="card" style="margin-top:10px">
-    ${m.w?`<span class="pill">${esc(m.w)}</span>`:''}
-    <p style="font-size:15px;margin:8px 0 6px">${esc(m.q)}</p>
-    <div class="rowline"><b>الصح</b><span style="color:var(--ok)">${esc(m.c)}</span></div>
-    ${m.ch?`<div class="rowline"><b>اللي اخترته</b><span style="color:var(--bad)">${esc(m.ch)}</span></div>`:''}
-  </div>`}).join('')}
-  <button class="btn ghost" style="margin-top:14px" onclick="if(confirm('تمسح كل الأخطاء المسجّلة؟'))clearMis()">امسح السجل</button>
+  <div class="card" style="margin-top:12px">
+    <div class="rowline"><b>عدد الأخطاء المسجّلة</b><span>${list.length}</span></div>
+    ${MISQ||MISF!=='all'?`<div class="rowline"><b>النتيجة الحالية</b><span>${shown} غلطة</span></div>`:''}
+  </div>
+  <input class="inp" id="misq" style="direction:rtl;text-align:start;margin-top:10px" placeholder="ابحث في غلطاتك… (كلمة، إجابة، اسم اختبار)" value="${esc(MISQ)}" oninput="misSetQ(this.value)">
+  <div class="chips" style="margin-top:10px">${fl.map(function(f){
+    return `<button class="chip ${MISF===f[0]?'sel':''}" onclick="misSetF('${f[0]}')">${f[1]}</button>`}).join('')}</div>
+  <div id="mislist">${misRows()}</div>
+  <button class="btn ghost" style="margin-top:14px" onclick="if(confirm('تمسح كل الأخطاء المسجّلة؟')){MISQ='';MISF='all';clearMis()}">امسح السجل</button>
   </div>`;
 }
 
@@ -672,6 +675,15 @@ function viewHome(){
   </div>
 
   ${dueCount()?`<button class="btn gold" style="margin-bottom:10px;width:100%" onclick="go('rt')">${ic('zap',16)} مراجعة ٦٠ ثانية · ${dueCount()} كلمة مستنية</button>`:''}
+  <div class="card tight" onclick="go('myplan')" style="display:flex;align-items:center;gap:12px">
+    <div style="color:var(--gold)">${ic('map',22)}</div>
+    <div style="flex:1">
+      <b style="font-size:14px">خطتي النهارده</b>
+      <p>${myPlanDone()} من ${myPlanSteps().length} خطوات خلصتها</p>
+    </div>
+    <div style="color:var(--muted)">›</div>
+  </div>
+
   <div class="card tight" onclick="go('review')" style="display:flex;align-items:center;gap:12px">
     <div style="color:var(--gold)">${ic('refresh',22)}</div>
     <div style="flex:1">
@@ -1180,8 +1192,9 @@ function viewReview(){
   ${keys.length?`<div class="sectitle"><h2>قاموسي (${keys.length})</h2><a onclick="go('dict')">بحث ›</a></div>
     ${keys.map((k,i)=>{const w=normW(S.saved[k]);return `<div class="vocab">
       <button class="speak" onclick="speak('${esc(k)}')">${ic('speaker',16)}</button>
-      <div class="w"><b>${esc(k)}</b><span>${esc(w.ar)}</span><em>${boxDots(w)} ${w.m?'متقنة':dueText(w)} · صح ${w.ok}/${w.seen}</em></div>
-      <button class="star on" onclick="rvDel(${i})">★</button></div>`}).join('')}`:''}
+      <div class="w"><b>${esc(k)}</b><span>${esc(w.ar)}</span><em>${boxDots(w)} ${w.m?'متقنة':dueText(w)} · صح ${w.ok}/${w.seen}</em>${wnGet(k)?`<em class="wnline">✎ ${esc(wnGet(k))}</em>`:''}</div>
+      ${wnBtn(k)}
+      <button class="star on" onclick="rvDel(${i})">★</button></div>${wnEditor(k)}`}).join('')}`:''}
   </div>`;
 }
 
@@ -1240,30 +1253,164 @@ function renderVerbs(q){const el=$('#vlist');if(el)el.innerHTML=verbList(q)}
 /* ---------- dictionary (v1.2) ---------- */
 let dq='',dl='all',dLimit=80;
 function norm(s){return String(s).toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[ًٌٍَُِّْ]/g,'')}
+/* ---------- v7.1: ملاحظة لكل كلمة (بند ٥٧) ---------- */
+let WN_OPEN='';
+function wnGet(de){const m=S.wn||{};return m[de]||''}
+function wnCount(){const m=S.wn||{};return Object.keys(m).filter(function(k){return !!m[k]}).length}
+function wnSet(de,v){
+  if(!S.wn)S.wn={};
+  const t=String(v||'').trim();
+  if(t)S.wn[de]=t.slice(0,300);else delete S.wn[de];
+  save();
+}
+function wnOpen(de){WN_OPEN=(WN_OPEN===de?'':de);window.scrollTo(0,0);render()}
+function wnEditor(de){
+  if(WN_OPEN!==de)return '';
+  return `<div class="wnbox"><textarea class="inp wnote" maxlength="300" placeholder="ملاحظتك على الكلمة… (مثال: زي House بس بـ au)" oninput="wnSet('${esc(de)}',this.value)">${esc(wnGet(de))}</textarea>
+    <div class="rowline" style="margin-top:6px"><span class="small">بتتحفظ لوحدها على جهازك</span>
+    <button class="btn ghost" style="width:auto;margin:0;padding:6px 14px" onclick="wnOpen('${esc(de)}')">تمام</button></div></div>`;
+}
+function wnBtn(de){
+  return `<button class="star ${wnGet(de)?'on':''}" title="ملاحظة" onclick="wnOpen('${esc(de)}')">${ic('pen',15)}</button>`;
+}
+
+/* ---------- v7.1: خطتي النهارده (بند ٥٨) ---------- */
+function myMisInLevel(lv){
+  const ids=byLevel(lv).map(function(x){return x.id});
+  return misArr().filter(function(m){
+    const w=String(m.w||'');
+    if(w.indexOf('اختبار درس')!==0)return false;
+    return ids.some(function(id){return w.indexOf(id)>-1});
+  }).length;
+}
+function myWeakLevel(){
+  let best=null;
+  LIDS.forEach(function(lv){
+    const ls=byLevel(lv);
+    const doneN=ls.filter(function(x){return S.done[x.id]}).length;
+    const qa=quizAvg(lv);
+    if(!doneN||!qa)return;
+    const acc=Math.round(qa.avg*100/5);
+    const miss=myMisInLevel(lv);
+    const score=acc-miss*3;
+    if(!best||score<best.score)best={lv:lv,acc:acc,n:qa.n,miss:miss,score:score};
+  });
+  return best;
+}
+function myPlanSteps(){
+  const due=dueCount(), hard=hardList().length, mis=misArr().length, nl=nextLesson();
+  const allDone=totalDone()===LESSONS.length;
+  const lessonToday=allDone||!!(S.doneAt&&S.doneAt[nl.id]===today());
+  const stp=(S.step&&S.step[nl.id])||0;
+  return [
+    {ic:'refresh',t:savedCount()?('راجع '+due+' كلمة مستحقة'):'احفظ أول كلمة ليك',
+     s:savedCount()?(due?'من قاموسك — المراجعة المتباعدة بتثبّت اللي حفظته':'مفيش كلمات مستحقة النهارده'):'دوس ★ على أي كلمة في أي درس',
+     done:savedCount()>0&&due===0,act:savedCount()?"go('review')":"go('dict')"},
+    {ic:'zap',t:hard?('درّب '+hard+' كلمة صعبة'):'مفيش كلمات صعبة عليك',
+     s:hard?'الكلمات اللي غلطت فيها أكتر من مرة':'كل كلماتك ماشية تمام',
+     done:hard===0,act:hard?'startReviewHard()':''},
+    {ic:'book',t:'الدرس الجاي: '+nl.de,
+     s:lessonToday?'خلّصت درس النهارده ✓':('واقف عند خطوة '+(stp+1)+' من ٦'),
+     done:lessonToday,act:"go('lesson','"+nl.id+"')"},
+    {ic:'target',t:mis?('راجع '+mis+' غلطة مسجّلة'):'مفيش أخطاء مسجّلة',
+     s:'كل سؤال غلطت فيه بيتسجل هنا لوحده',done:mis===0,act:mis?"go('mis')":''},
+    {ic:'sun',t:'تحدي اليوم',s:dcDoneToday()?'خلصت تحدي النهارده ✓':'٨ أسئلة كل يوم وسلسلة أيام',
+     done:dcDoneToday(),act:dcDoneToday()?'':"go('daily')"}
+  ];
+}
+function myPlanDone(){return myPlanSteps().filter(function(x){return x.done}).length}
+function viewMyPlan(){
+  const steps=myPlanSteps(), dn=myPlanDone(), p=pct(dn,steps.length);
+  const weak=myWeakLevel(), g=goal();
+  const weakLesson=weak?(byLevel(weak.lv).find(function(x){return !S.done[x.id]})||null):null;
+  const left=Math.ceil((g.min*60-g.sec)/60);
+  return `<div class="wrap">
+  <div class="lhead"><button class="back" onclick="go('more')">›</button>
+    <div><h2 class="ltitle" style="font-size:19px">خطتي النهارده</h2>
+    <p class="lsub">خطوات محسوبة من تقدّمك الحقيقي</p></div></div>
+  <div class="card" style="margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <b style="font-size:14px">${dn} من ${steps.length} خطوات</b><span class="pill gold">${p}%</span></div>
+    <div class="bar" style="margin-top:10px"><i style="width:${p}%"></i></div>
+    <p class="small" style="margin-top:10px">${dn===steps.length?'خلصت كل خطوات النهارده — تحب تراجع كمان شوية؟':'ابدأ من أول خطوة لسه مفتوحة، والباقي بيتحدّث لوحده.'}</p>
+  </div>
+  <div style="margin-top:12px">
+    ${steps.map(function(s,i){return `<div class="tstep ${s.done?'done':''}"${s.act?' onclick="'+s.act+'"':''}>
+      <div class="tn">${s.done?ic('check',16):(i+1)}</div>
+      <div class="tt"><b>${esc(s.t)}</b><span>${esc(s.s)}</span></div>
+      <div class="pgo" style="color:var(--muted)">${s.act?'›':'✓'}</div></div>`}).join('')}
+  </div>
+  ${weak?`<div class="sectitle"><h2>أضعف مستوى عندك</h2><span class="pill">${weak.lv}</span></div>
+  <div class="card tight">
+    <div class="rowline"><b>دقة اختبارات ${weak.lv}</b><span>${weak.acc}%</span></div>
+    <div class="rowline"><b>اختبارات محسوبة</b><span>${weak.n}</span></div>
+    <div class="rowline"><b>أخطاء مسجّلة في المستوى</b><span>${weak.miss}</span></div>
+    ${weakLesson?`<button class="btn" style="margin-top:10px" onclick="go('lesson','${weakLesson.id}')">${ic('book',16)} قوّي ${weak.lv} من هنا</button>`:`<p class="small" style="margin-top:10px">خلصت دروس المستوى ده — راجع امتحاناته.</p>`}
+  </div>`:`<div class="flash" style="margin-top:14px">اعمل اختبار درس أو امتحان، وبعدها أقدر أقولك أضعف مستوى عندك.</div>`}
+  <div class="sectitle"><h2>هدف اليوم</h2><span class="pill">${goalMins()} من ${g.min} دقيقة</span></div>
+  <div class="card tight"><div class="bar"><i style="width:${goalPct()}%"></i></div>
+    <p class="small" style="margin-top:8px">${goalPct()>=100?'هدف النهارده خلص ✓':('فاضل '+(left>0?left:0)+' دقيقة على هدفك')}</p></div>
+  <div class="rowline" style="margin-top:14px"><a onclick="go('plan')">خطة الـ٣٠ يوم ›</a><a onclick="go('progress')">تقدّمي لكل مستوى ›</a></div>
+  </div>`;
+}
+
+/* ---------- v7.1: بحث في أخطائي (بند ٥٩) ---------- */
+let MISQ='',MISF='all';
+function misKind(w){
+  w=String(w||'');
+  if(w.indexOf('امتحان جوته')===0)return 'exam';
+  if(w.indexOf('اختبار درس')===0)return 'lesson';
+  return 'other';
+}
+function misMatch(m){
+  if(MISF!=='all'&&misKind(m.w)!==MISF)return false;
+  const q=MISQ.trim();
+  if(!q)return true;
+  const nq=norm(q);
+  return norm(m.q).includes(nq)||norm(m.c).includes(nq)||norm(m.ch).includes(nq)||norm(m.w).includes(nq)||
+    String(m.q).includes(q)||String(m.c).includes(q);
+}
+function misFiltered(){return misArr().filter(misMatch)}
+function misSetQ(v){MISQ=v;const el=document.getElementById('mislist');if(el)el.innerHTML=misRows()}
+function misSetF(f){MISF=f;window.scrollTo(0,0);render()}
+function misRows(){
+  const list=misFiltered();
+  if(!list.length)return `<div class="empty">مفيش غلطة بالبحث ده${MISQ?' — جرّب كلمة تانية':''}.</div>`;
+  return `<div class="small" style="margin:8px 0">${list.length} غلطة</div>`+list.slice(0,60).map(function(m){
+    return `<div class="card" style="margin-top:10px">
+    ${m.w?`<span class="pill">${esc(m.w)}</span>`:''}
+    <p style="font-size:15px;margin:8px 0 6px">${esc(m.q)}</p>
+    <div class="rowline"><b>الصح</b><span style="color:var(--ok)">${esc(m.c)}</span></div>
+    ${m.ch?`<div class="rowline"><b>اللي اخترته</b><span style="color:var(--bad)">${esc(m.ch)}</span></div>`:''}
+  </div>`}).join('')+(list.length>60?`<p class="small center" style="margin-top:10px">بتشوف أحدث ٦٠ غلطة من ${list.length}</p>`:'');
+}
+
 function dictRows(){
   const q=dq.trim();
   const nq=norm(q);
   let list=allVocab();
   if(dl==='saved')list=list.filter(w=>S.saved[w.de]);
+  else if(dl==='wnotes')list=list.filter(w=>!!wnGet(w.de));
   else if(dl!=='all')list=list.filter(w=>w.level===dl);
-  if(q)list=list.filter(w=>norm(w.de).includes(nq)||w.ar.includes(q)||norm(w.note||'').includes(nq));
+  if(q)list=list.filter(w=>norm(w.de).includes(nq)||w.ar.includes(q)||norm(w.note||'').includes(nq)||norm(wnGet(w.de)).includes(nq));
   if(!list.length)return `<div class="empty">مفيش كلمة بالبحث ده. جرّب كلمة تانية أو غيّر المستوى.</div>`;
   const shown=list.slice(0,dLimit), more=list.length-shown.length;
   return `<div class="small" style="margin:8px 0">${list.length} كلمة${more?' · بتشوف أول '+shown.length:''}</div>`+shown.map(w=>`<div class="vocab">
     <button class="speak" onclick="speak('${esc(w.de)}')">${ic('speaker',16)}</button>
-    <div class="w"><b>${esc(w.de)}</b><span>${esc(w.ar)}</span>${w.note?`<em>${esc(w.note)}</em>`:''}</div>
+    <div class="w"><b>${esc(w.de)}</b><span>${esc(w.ar)}</span>${w.note?`<em>${esc(w.note)}</em>`:''}${wnGet(w.de)?`<em class="wnline">✎ ${esc(wnGet(w.de))}</em>`:''}</div>
     <span class="pill" style="margin-inline-end:6px">${w.level}</span>
+    ${wnBtn(w.de)}
     <button class="star ${S.saved[w.de]?'on':''}" onclick="toggleSave('${esc(w.de)}','${esc(w.ar)}','${esc(w.note||'')}')">★</button>
-  </div>`).join('')+(more?`<button class="btn ghost" style="margin-top:6px" onclick="dLimit+=160;renderDictList()">عرض ${Math.min(160,more)} كلمة كمان (فاضل ${more})</button>`:'');
+  </div>${wnEditor(w.de)}`).join('')+(more?`<button class="btn ghost" style="margin-top:6px" onclick="dLimit+=160;renderDictList()">عرض ${Math.min(160,more)} كلمة كمان (فاضل ${more})</button>`:'');
 }
 function viewDict(){
   if(!dq)dLimit=80;
-  const levels=['all','saved',...LIDS];
+  const levels=['all','saved','wnotes',...LIDS];
   return `<div class="wrap">
   <h2 style="font-size:20px;margin:18px 0 4px">القاموس</h2>
-  <p class="small">${allVocab().length} كلمة من كل الدروس — ابحث بالعربي أو الألماني، اسمع النطق، واحفظ اللي تحبه.</p>
+  <p class="small">${allVocab().length} كلمة من كل الدروس — ابحث بالعربي أو الألماني، اسمع النطق، واحفظ اللي تحبه${wnCount()?' · '+wnCount()+' كلمة عليها ملاحظتك':''}.</p>
   <input class="inp" id="dq" style="direction:rtl;text-align:start;margin-top:10px" placeholder="اكتب كلمة… (مثال: Haus أو بيت)" value="${esc(dq)}" oninput="dq=this.value;dLimit=80;qDeb(renderDictList)">
-  <div class="chips" style="margin-top:10px">${levels.map(l=>`<button class="chip ${dl===l?'sel':''}" onclick="dl='${l}';dLimit=80;renderDictList();$$('.chips .chip').forEach(b=>b.classList.remove('sel'));this.classList.add('sel')">${l==='all'?'الكل':l==='saved'?'المحفوظة':l}</button>`).join('')}</div>
+  <div class="chips" style="margin-top:10px">${levels.map(l=>`<button class="chip ${dl===l?'sel':''}" onclick="dl='${l}';dLimit=80;renderDictList();$$('.chips .chip').forEach(b=>b.classList.remove('sel'));this.classList.add('sel')">${l==='all'?'الكل':l==='saved'?'المحفوظة':l==='wnotes'?'ملاحظاتي':l}</button>`).join('')}</div>
   <div id="dlist">${dictRows()}</div>
   </div>`;
 }
@@ -1339,7 +1486,8 @@ function viewTracks(){
   </div>`;
 }
 function viewMore(){
-  const rows=[[ic('chart',20),'تقدّمي لكل مستوى','شريط تقدم كل مستوى + الشهادات','progress'],
+  const rows=[[ic('map',20),'خطتي النهارده','خطوات اليوم على مقاس تقدّمك','myplan'],
+    [ic('chart',20),'تقدّمي لكل مستوى','شريط تقدم كل مستوى + الشهادات','progress'],
     [ic('cap',20),'امتحانات جوته','A1 · A2 · B1 بنفس شكل الامتحان الرسمي','goethe'],
     [ic('cap',20),'شهادة الإتمام','بتتفتح لما تخلّص المستوى أو الكورس','cert'],
     [ic('download',20),'بدون نت','نزّل الكورس كله على جهازك','offline'],
@@ -1378,7 +1526,7 @@ function viewMore(){
     [ic('cap',20),'نموذج امتحان C1','٢٠ سؤال في ٤ أقسام بعدّاد','exama5'],
     [ic('cap',20),'نموذج امتحان C2','٢٠ سؤال في ٤ أقسام بعدّاد','exama6'],
     [ic('chart',20),'إحصائيات الأسبوع','نشاطك في آخر 7 أيام','stats'],
-    [ic('map',20),'خريطة التحديثات','50 نسخة على 50 أسبوع','roadmap'],
+    [ic('map',20),'خريطة التحديثات',DATA.roadmap.length+' نسخة — كل واحدة بميزة حقيقية','roadmap'],
     [ic('bulb',20),'نصائح الدراسة','8 قواعد تفرق فعلاً','tips'],
     [ic('info',20),'عن التطبيق','الإصدار والمطوّر','about']];
   return `<div class="wrap">
@@ -5085,6 +5233,7 @@ function render(){
   else if(v==='phrases')html=viewPhrases();
   else if(v==='irregular')html=viewIrregular();
   else if(v==='plan')html=viewPlan();
+  else if(v==='myplan')html=viewMyPlan();
   else if(v==='theme')html=viewTheme();
   else if(v==='tap')html=viewTap();
   else if(v==='daily')html=viewDaily();

@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة سبعة', 76, GOLD2)
-    ar(img, 1150, 'مراجعة أسرع وملاحظات وبحث أذكى', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة سبعة وواحد', 76, GOLD2)
+    ar(img, 1150, 'خطة يومية على مقاسك وملاحظة لكل كلمة', 42, MUT, reg=True)
     return img
 
 
@@ -160,17 +160,15 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/30-rt.png', 5.0),
-    ('shot', f'{SHOTS}/31-lesson-note.png', 4.5),
-    ('shot', f'{SHOTS}/29-jump-content.png', 4.5),
-    ('shot', f'{SHOTS}/28-gexh.png', 4.0),
+    ('shot', f'{SHOTS}/33-myplan.png', 5.5),
+    ('shot', f'{SHOTS}/35-wordnote.png', 5.0),
+    ('shot', f'{SHOTS}/36-mis-search.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/30-rt.png': 'دقيقة واحدة وتراجع كل المستحق',
-    f'{SHOTS}/31-lesson-note.png': 'اكتب ملاحظتك على الدرس',
-    f'{SHOTS}/29-jump-content.png': 'بحث جوه المفردات والقواعد والحوارات',
-    f'{SHOTS}/28-gexh.png': 'سجل كل امتحان بتاريخه ودرجته',
+    f'{SHOTS}/33-myplan.png': 'خطتك النهارده جاهزة خطوة خطوة',
+    f'{SHOTS}/35-wordnote.png': 'ملاحظتك على أي كلمة تفضل معاها',
+    f'{SHOTS}/36-mis-search.png': 'دور في غلطاتك وافلترها بسرعة',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

@@ -92,6 +92,18 @@ shots = [
     ('18-dict', '#/dict', dict(done_levels=['A1'], extra_saved=24), ''),
     ('15-lesson-quiz-answered', '#/lesson/a1-2/5', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){iqPick(0)},60)'),
+    ('33-myplan', '#/myplan', dict(done_levels=['A1'], extra_saved=24, qz=30), '',
+     'setTimeout(function(){addMis("m1","إيه الأداة الصح: ___ Mutter?","Die","Der","اختبار درس a1-1");addMis("m2","Guten ___","Morgen","Nacht","امتحان جوته A1");var k=Object.keys(S.done)[0];S.doneAt[k]="2026-12-10";save();location.hash="#/myplan";parseHash();render()},60)'),
+    ('34-myplan-light', '#/myplan', dict(done_levels=['A1'], extra_saved=24, qz=30), '',
+     'setTimeout(function(){setTmode("light")},60)'),
+    ('35-wordnote', '#/dict', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var w=allVocab()[2].de;wnSet(w,"فاكرها من درس المطار — نفس وزن Haus");wnOpen(w);dq=w;render()},60)'),
+    ('38-review-note-scroll', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var k=Object.keys(S.saved)[0];wnSet(k,"كلمة مهمة — جت في امتحان A1");location.hash="#/review";parseHash();render();setTimeout(function(){var vs=document.querySelectorAll(".vocab");for(var i=0;i<vs.length;i++){if(vs[i].textContent.indexOf("كلمة مهمة")>-1){window.scrollTo(0,vs[i].getBoundingClientRect().top+window.scrollY-260);break}}},250)},120)'),
+    ('37-review-note', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){var k=Object.keys(S.saved)[0];wnSet(k,"كلمة مهمة — جت في امتحان A1");location.hash="#/review";parseHash();render()},60)'),
+    ('36-mis-search', '#/mis', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){addMis("m1","إيه الأداة الصح: ___ Mutter?","Die","Der","اختبار درس a1-1");addMis("m2","Guten ___","Morgen","Nacht","امتحان جوته A1");addMis("m3","إيه معنى Haus?","البيت","الشجرة","اختبار كلماتي");MISQ="Morgen";location.hash="#/mis";parseHash();render()},120)'),
 ]
 for spec in shots:
     name, hashq, seedkw, query = spec[0], spec[1], spec[2], spec[3]
