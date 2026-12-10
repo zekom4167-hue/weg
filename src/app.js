@@ -2,9 +2,9 @@
 const $ = (s,r=document)=>r.querySelector(s);
 const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
 const KEY='weg_state_v1';
-const DEF={done:{},saved:{},xp:0,streak:0,lastDay:null,theme:'dark',tmode:'dark',ex:{},rate:0.92,qz:{},qzTry:{},doneAt:{},gex:{},name:'',step:{},mis:{},fs:'m',gexH:[]};
+const DEF={done:{},saved:{},xp:0,streak:0,lastDay:null,theme:'dark',tmode:'dark',ex:{},rate:0.92,qz:{},qzTry:{},doneAt:{},gex:{},name:'',step:{},mis:{},fs:'m',gexH:[],notes:{}};
 let S = Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'));
-if(!S.step)S.step={};if(!S.mis)S.mis={};if(!S.fs)S.fs='m';if(!S.gexH)S.gexH=[];
+if(!S.step)S.step={};if(!S.mis)S.mis={};if(!S.fs)S.fs='m';if(!S.gexH)S.gexH=[];if(!S.notes)S.notes={};
 try{document.documentElement.setAttribute('data-fs',S.fs)}catch(e){}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 function toast(t){let el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1800)}
@@ -533,6 +533,96 @@ document.addEventListener('keydown',function(e){
   }
 });
 
+/* ---------- v7.0: مراجعة ٦٠ ثانية · ملاحظة لكل درس ---------- */
+function srsMark(de,ok){
+  const w=S.saved[de];
+  if(!w)return;
+  if(ok){
+    w.box=Math.min(6,(w.box||1)+1);
+    w.ok=(w.ok||0)+1;
+    w.m=w.box>=5;
+    const days=[1,1,3,7,16,35][Math.min(5,w.box-1)]||1;
+    const d=new Date();d.setDate(d.getDate()+days);
+    w.due=d.toISOString().slice(0,10);
+  }else{
+    w.box=1;w.lapses=(w.lapses||0)+1;w.m=false;w.due=today();
+  }
+  w.seen=(w.seen||0)+1;
+  save();
+}
+let RT={on:false,done:false,left:60,i:0,right:0,wrong:0,list:[],int:null};
+function rtStart(){
+  let list=dueObjs();
+  if(!list.length)list=savedWords();
+  if(!list.length){toast('احفظ كلمات الأول من أي درس');return}
+  shuffleArr(list);
+  RT={on:true,done:false,left:60,i:0,right:0,wrong:0,list:list,int:null};
+  if(RT.int)clearInterval(RT.int);
+  RT.int=setInterval(function(){
+    RT.left--;
+    const el=$('#rtclock');if(el)el.textContent=RT.left;
+    const bar=$('#rtbar');if(bar)bar.style.width=Math.max(0,RT.left/60*100)+'%';
+    if(RT.left<=0)rtEnd();
+  },1000);
+  window.scrollTo(0,0);render();
+}
+function rtEnd(){
+  if(RT.int){clearInterval(RT.int);RT.int=null}
+  RT.on=false;RT.done=true;
+  S.xp+=(RT.right||0)*2;save();
+  window.scrollTo(0,0);render();
+}
+function rtMark(ok){
+  const w=RT.list[RT.i];
+  if(!w)return rtEnd();
+  srsMark(w.de,ok);
+  if(ok)RT.right++;else RT.wrong++;
+  RT.i++;
+  if(RT.i>=RT.list.length||RT.left<=0)return rtEnd();
+  window.scrollTo(0,0);render();
+}
+function viewRt(){
+  if(RT.done)return `<div class="wrap center" style="padding-top:26px">
+    <div style="color:${RT.right>=Math.max(1,RT.right+RT.wrong)*0.7?'var(--ok)':'var(--gold)'};display:flex;justify-content:center">${ic('zap',50)}</div>
+    <h2 style="margin:10px 0 2px">${RT.right} كلمة في ٦٠ ثانية</h2>
+    <p class="small">عرفت ${RT.right} · مش عارف ${RT.wrong}. الكلمات اللي مش عارفها رجعت للصندوق الأول وهتيجي تاني النهارده.</p>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn gold" onclick="rtStart()">${ic('refresh',15)} ٦٠ ثانية كمان</button>
+      <button class="btn ghost" onclick="go('review')">المراجعة الكاملة</button>
+    </div></div>`;
+  if(!RT.on)return `<div class="wrap">
+    <div class="lhead"><button class="back" onclick="go('more')">›</button>
+      <div><h2 class="ltitle" style="font-size:19px">مراجعة ٦٠ ثانية</h2><p class="lsub">أسرع طريقة تلمّ فيها كلماتك</p></div></div>
+    <div class="card tight" style="margin-top:12px"><p class="small">دقيقة واحدة، بطاقة ورا بطاقة: «عرفتها» أو «مش عارف». اللي تعرفه بيطلع صندوق، واللي تغلط فيه بيرجع تاني النهارده.</p></div>
+    <div class="stats" style="margin-top:12px">
+      <div class="statbox"><b>${dueObjs().length}</b><span>مستحقة</span></div>
+      <div class="statbox"><b>${savedWords().length}</b><span>محفوظة</span></div>
+      <div class="statbox"><b>60</b><span>ثانية</span></div>
+    </div>
+    <button class="btn gold" style="margin-top:14px;width:100%" onclick="rtStart()">${ic('zap',16)} ابدأ الدقيقة</button></div>`;
+  const w=RT.list[RT.i];
+  return `<div class="wrap">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px">
+    <b style="font-size:15px">مراجعة ٦٠ ثانية</b>
+    <span class="pill gold" id="rtclock">${RT.left}</span>
+  </div>
+  <div class="bar"><i id="rtbar" style="width:${Math.max(0,RT.left/60*100)}%"></i></div>
+  <div class="flipcard" style="cursor:default">
+    <div class="fcw" style="direction:ltr">${esc(w.de)}</div>
+    <div class="fch">${RT.i+1} من ${RT.list.length}</div>
+    <button class="speak" style="margin-top:10px" onclick="speak3('${esc(w.de)}')">${ic('speaker',16)}</button>
+  </div>
+  <div class="actions" style="margin-top:14px">
+    <button class="btn ghost" onclick="rtMark(false)">مش عارف</button>
+    <button class="btn gold" onclick="rtMark(true)">عرفتها</button>
+  </div>
+  <p class="small center" style="margin-top:10px">عرفت ${RT.right} · مش عارف ${RT.wrong}</p>
+  </div>`;
+}
+let LN_ON=false;
+function toggleNote(){LN_ON=!LN_ON;render()}
+function setNote(id,v){if(!S.notes)S.notes={};S.notes[id]=v;save()}
+
 /* ---------- router ---------- */
 let route={v:'home',id:null};
 function go(v,id){route={v,id};location.hash='#/'+v+(id?'/'+id:'');window.scrollTo(0,0);render()}
@@ -581,6 +671,7 @@ function viewHome(){
     <div style="color:var(--muted)">›</div>
   </div>
 
+  ${dueCount()?`<button class="btn gold" style="margin-bottom:10px;width:100%" onclick="go('rt')">${ic('zap',16)} مراجعة ٦٠ ثانية · ${dueCount()} كلمة مستنية</button>`:''}
   <div class="card tight" onclick="go('review')" style="display:flex;align-items:center;gap:12px">
     <div style="color:var(--gold)">${ic('refresh',22)}</div>
     <div style="flex:1">
@@ -697,7 +788,12 @@ function viewLesson(id){
   else body=stepQuiz(l);
   return `<div class="wrap">
   <div class="lhead"><button class="back" onclick="go('level','${l.level}')">›</button>
-    <div><p class="lsub">${lvlLabel(l.level)} · درس ${l.n}</p><h2 class="ltitle">${esc(l.de)}</h2></div></div>
+    <div><p class="lsub">${lvlLabel(l.level)} · درس ${l.n}</p><h2 class="ltitle">${esc(l.de)}</h2></div>
+    <button class="iconbtn" onclick="toggleNote()" title="ملاحظة على الدرس">${ic('pen',18)}</button></div>
+  ${LN_ON||(S.notes&&S.notes[l.id])?`<div class="card tight" style="margin-top:10px">
+    <b style="font-size:13px">ملاحظتي على الدرس</b>
+    <textarea class="inp" style="margin-top:8px;min-height:76px;resize:vertical" placeholder="اكتب أي حاجة عايز تفتكرها من الدرس…" oninput="setNote('${l.id}',this.value)">${esc((S.notes&&S.notes[l.id])||'')}</textarea>
+  </div>`:''}
   <div class="steps">${steps.map((s,i)=>`<i class="${i<=L.step?'on':''}"></i>`).join('')}</div>
   ${body}
   <div class="actions" style="margin-top:12px">
@@ -1262,6 +1358,7 @@ function viewMore(){
     [ic('speaker',20),'عبارات جاهزة','جمل للكلام والكتابة والامتحان','phrases'],
     [ic('abc',20),'الأفعال الشاذة','أهم تلات صيغ لكل فعل','irregular'],
     [ic('map',20),'خطة ٣٠ يوم','من A1 لـ B1 — درس كل يوم','plan'],
+    [ic('zap',20),'مراجعة ٦٠ ثانية','دقيقة واحدة وكلماتك المستحقة','rt'],
     [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
     [ic('check',20),'المراجعة النهائية','اختبار ٢٠ سؤال من كل اللي ذاكرته','final'],
     [ic('target',20),'أخطائي','كل سؤال غلطت فيه — راجعه','mis'],
@@ -4957,6 +5054,7 @@ function saveAllLesson(id){
 function render(){
   if(route.v!=='game'&&GMI){clearInterval(GMI);GMI=null;if(GM.on)GM.on=false}
   if(route.v!=='gexam'&&GXT){clearInterval(GXT);GXT=null}
+  if(route.v!=='rt'&&RT.int){clearInterval(RT.int);RT.int=null;RT.on=false}
   applyTheme();
   const v=route.v;
   let html='';
@@ -5015,6 +5113,7 @@ function render(){
   else if(v==='cards')html=viewCards();
   else if(v==='final')html=viewFinal();
   else if(v==='gexh')html=viewGexh();
+  else if(v==='rt')html=viewRt();
   else if(v==='finaltest')html=viewFinalTest();
   else html=viewHome();
   $('#main').innerHTML=offlineBar()+html;

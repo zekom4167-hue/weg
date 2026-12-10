@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -201,6 +201,32 @@ setTimeout(function(){
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'1',bubbles:true}));
     if(IQ.ans===null)throw new Error('key 1 did not answer');
     LOG.push('  key1 -> option '+IQ.ans);
+  });
+  T('60s review',function(){
+    ['Haus','Baum','Wasser','Buch','Tisch'].forEach(function(w,i){
+      S.saved[w]={ar:'معنى'+(i+1),note:'',lesson:'a1-1',box:1,due:'2026-12-01',seen:1,ok:1,lapses:0,m:false};
+    });
+    save();
+    location.hash='#/rt';parseHash();render();
+    rtStart();
+    if(!RT.on)throw new Error('timer not started');
+    if(!RT.list.length)throw new Error('no cards');
+    rtMark(true);
+    LOG.push('  rt right '+RT.right+' wrong '+RT.wrong);
+    rtEnd();
+    if(RT.on)throw new Error('timer not stopped');
+    location.hash='#/rt';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('٦٠ ثانية')<0)throw new Error('result view missing');
+  });
+  T('lesson note',function(){
+    location.hash='#/lesson/a1-1/0';parseHash();render();
+    toggleNote();
+    setNote('a1-1','ملاحظة تجريبية');
+    if(S.notes['a1-1']!=='ملاحظة تجريبية')throw new Error('note not saved');
+    location.hash='#/lesson/a1-1/0';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('ملاحظتي على الدرس')<0||h.indexOf('ملاحظة تجريبية')<0)throw new Error('note not shown');
+    LN_ON=false;
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
