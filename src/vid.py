@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة سبعة وتلاتة', 76, GOLD2)
-    ar(img, 1150, 'تقويم التزام ومراجعة أخطاء وملخص تقدّم', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة سبعة وأربعة', 76, GOLD2)
+    ar(img, 1150, 'ملاحظاتك في البحث والمستحق بكرة', 42, MUT, reg=True)
     return img
 
 
@@ -160,15 +160,15 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/42-calendar.png', 5.5),
-    ('shot', f'{SHOTS}/44-miscards.png', 5.0),
-    ('shot', f'{SHOTS}/45-progress-export.png', 5.0),
+    ('shot', f'{SHOTS}/46-jump-notes.png', 5.5),
+    ('shot', f'{SHOTS}/47-review-tomorrow.png', 5.0),
+    ('shot', f'{SHOTS}/48-levels-words.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/42-calendar.png': 'شوف التزمت إمتى في ٣٠ يوم',
-    f'{SHOTS}/44-miscards.png': 'كل غلطة بقت بطاقة تراجعها',
-    f'{SHOTS}/45-progress-export.png': 'ملخص تقدّمك ينزل ملف',
+    f'{SHOTS}/46-jump-notes.png': 'ابحث بكلام من ملاحظتك',
+    f'{SHOTS}/47-review-tomorrow.png': 'شوف المستحق بكرة وراجعه بدري',
+    f'{SHOTS}/48-levels-words.png': 'كل مستوى وكلماته في سطر',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

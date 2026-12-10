@@ -494,7 +494,29 @@ function viewGexh(){
   </div>`;
 }
 function contentHits(q,nq,limit){
-  const out=[];
+  const out=[],pre=[];
+  /* v7.4: ملاحظاتك جزء من البحث */
+  const nm=S.notes||{}, wm=S.wn||{};
+  Object.keys(nm).forEach(function(id){
+    const t=String(nm[id]||'').trim();
+    if(!t)return;
+    if(norm(t).includes(nq)||t.includes(q)){
+      const l=lesson(id);
+      pre.push({id:id,step:0,t:'ملاحظة درس: '+(l?l.de:id),s:t.slice(0,70)+(t.length>70?'…':'')});
+    }
+  });
+  if(Object.keys(wm).length){
+    const idx={};
+    allVocab().forEach(function(w){if(idx[w.de]===undefined)idx[w.de]=w});
+    Object.keys(wm).forEach(function(de){
+      const t=String(wm[de]||'').trim();
+      if(!t)return;
+      if(norm(t).includes(nq)||t.includes(q)){
+        const v=idx[de];
+        pre.push({id:v?v.lesson:(LESSONS[0]&&LESSONS[0].id),step:0,t:'ملاحظة على: '+de,s:t.slice(0,70)+(t.length>70?'…':'')+(v?' · '+v.level:'')});
+      }
+    });
+  }
   for(let i=0;i<LESSONS.length;i++){
     const l=LESSONS[i];
     for(let v=0;v<l.vocab.length;v++){
@@ -518,7 +540,7 @@ function contentHits(q,nq,limit){
     }
     if(out.length>=limit*3)break;
   }
-  return out.slice(0,limit);
+  return pre.concat(out).slice(0,limit);
 }
 function goStep(id,step){if(!S.step)S.step={};S.step[id]=step;save();go('lesson',id)}
 document.addEventListener('keydown',function(e){
@@ -752,9 +774,12 @@ function viewLevels(){
   <p class="small">من الصفر (A1) لحد الإتقان (C2) — نفس تقسيم الإطار الأوروبي CEFR.</p>
   ${DATA.levels.map(l=>{
     const ls=byLevel(l.id),d=levelDone(l.id);
+    const wc=ls.reduce(function(a,x){return a+x.vocab.length},0);
+    const sv=savedInLevel(l.id);
     return `<div class="lvl ${d===ls.length?'done':''}" onclick="go('level','${l.id}')">
       <div class="badge">${l.n}</div>
       <div class="info"><b>${esc(l.t)}</b><span>${esc(l.d)}</span>
+      <span style="font-size:11px">${wc} كلمة · ${sv} محفوظة · ${ls.length} درس</span>
       <div class="bar"><i style="width:${pct(d,ls.length)}%"></i></div></div>
       <div class="go">${d}/${ls.length}</div></div>`}).join('')}
   <p class="small center" style="margin-top:16px">التقديرات مقاربة، مش معادلة رسمية.</p>
@@ -1109,6 +1134,19 @@ function rvGrade(ok){
   if(RV.i>=RV.queue.length)RV.end=true;
   window.scrollTo(0,0);render();
 }
+function dueTomorrowList(){
+  const t=dayAdd(1);
+  return Object.keys(S.saved||{}).filter(function(k){
+    const w=normW(S.saved[k]);
+    return !w.m&&w.due===t;
+  });
+}
+function startReviewList(list,mode){
+  if(!list||!list.length){toast('مفيش كلمات في القائمة');return}
+  RV={mode:mode||'early',queue:shuffleArr(list.slice()),i:0,ok:0,no:0,flip:false,end:false};
+  if(route.v!=='review'){go('review');return}
+  window.scrollTo(0,0);render();
+}
 function viewSession(){
   if(RV.end){
     const tot=RV.ok+RV.no,acc=tot?Math.round(RV.ok*100/tot):0;
@@ -1135,7 +1173,7 @@ function viewSession(){
   const box=BOXES[w.box-1];
   return `<div class="wrap">
   <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;gap:8px">
-    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':'مراجعة النهارده'}</b>
+    <b style="font-size:15px">${RV.mode==='all'?'تدريب حر':RV.mode==='early'?'مراجعة بدري':'مراجعة النهارده'}</b>
     <span class="pill">${RV.i+1} من ${RV.queue.length}</span>
   </div>
   <div class="bar"><i style="width:${pct(RV.i,RV.queue.length)}%"></i></div>
@@ -1178,6 +1216,18 @@ function viewReview(){
     ?`<button class="btn gold" style="margin-top:12px" onclick="startReview('due')">${ic('refresh',18)} ابدأ مراجعة النهارده · ${due.length} كلمة</button>`
     :`<div class="flash">${keys.length?'مفيش كلمات مستحقة النهارده. أقرب موعد بكره — أو ابدأ تدريب حر دلوقتي.':'لسه ماحفظتش كلمات. دوس ★ على أي كلمة في أي درس وهيخش نظام المراجعة.'}</div>`}
   ${keys.length?`<button class="btn ghost" style="margin-top:10px" onclick="startReview('all')">${ic('refresh',16)} راجع كل الكلمات (${keys.length})</button>`:''}
+  ${(function(){
+    const tm=dueTomorrowList();
+    if(!tm.length)return '';
+    return `<div class="card tight" style="margin-top:10px">
+      <div style="display:flex;align-items:flex-start;gap:10px">
+        <div style="color:var(--gold)">${ic('refresh',20)}</div>
+        <div style="flex:1;min-width:0"><b style="font-size:13.5px">بكرة: ${tm.length} كلمة مستحقة</b>
+          <p class="small" style="margin-top:3px">${tm.slice(0,4).map(function(x){return esc(x)}).join(' · ')}${tm.length>4?' …':''}</p></div>
+      </div>
+      <button class="btn ghost" style="margin-top:10px" onclick="startReviewList(dueTomorrowList(),'early')">راجعهم بدري</button>
+    </div>`;
+  })()}
   ${reviewExtra()}
 
   <div class="sectitle"><h2>الصناديق الستة</h2><span class="pill">دقة عامة ${reviewAcc()}%</span></div>
@@ -1437,6 +1487,18 @@ function exportNotes(){
   saveBlob(new Blob(['\ufeff'+notesTxt()],{type:'text/plain;charset=utf-8'}),'weg-notes.txt');
   toast('اتصدّرت '+(wl.length+ll.length)+' ملاحظة');
 }
+function wnDel(de){
+  wnSet(de,'');
+  toast('الملاحظة اتشالت');
+  render();
+}
+function noteDel(id){
+  if(!S.notes||!S.notes[id])return;
+  delete S.notes[id];
+  save();
+  toast('ملاحظة الدرس اتشالت');
+  render();
+}
 function viewNotes(){
   const wl=notesWordList(), ll=notesLessonList(), tot=wl.length+ll.length;
   return `<div class="wrap">
@@ -1455,12 +1517,16 @@ function viewNotes(){
           ${w.ar?`<p class="rmar">${esc(w.ar)}</p>`:''}
           <p style="margin-top:6px;color:var(--gold);font-size:13px;unicode-bidi:plaintext;text-align:right">✎ ${esc(w.note)}</p>
         </div>
+        <button class="star" title="شيل الملاحظة" onclick="wnDel('${esc(w.de)}')">×</button>
       </div></div>`}).join('')}`:''}
   ${ll.length?`<div class="sectitle"><h2>دروس (${ll.length})</h2></div>
     ${ll.map(function(l){return `<div class="card tight" style="margin-top:10px">
       <div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px">${esc(l.title)}</b>${l.level?`<span class="pill">${l.level}</span>`:''}</div>
       <p class="small" style="margin-top:6px;white-space:pre-wrap;unicode-bidi:plaintext;text-align:right">${esc(l.note)}</p>
-      <button class="btn ghost" style="margin-top:8px" onclick="go('lesson','${l.id}')">افتح الدرس</button>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn ghost" onclick="go('lesson','${l.id}')">افتح الدرس</button>
+        <button class="btn ghost" onclick="noteDel('${l.id}')">شيل الملاحظة</button>
+      </div>
     </div>`}).join('')}`:''}
   </div>`;
 }

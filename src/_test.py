@@ -388,6 +388,44 @@ setTimeout(function(){
     exportProgress();
     LOG.push('  progress txt '+t.length+' chars');
   });
+  T('notes in search',function(){
+    S.notes={};S.wn={};
+    var l0=LESSONS[3].id;
+    setNote(l0,'كلمة_مميزة في ملاحظتي');
+    var hits=contentHits('كلمة_مميزة',norm('كلمة_مميزة'),8);
+    if(!hits.length)throw new Error('lesson note not found');
+    if(hits[0].t.indexOf('ملاحظة درس')<0)throw new Error('wrong hit '+hits[0].t);
+    if(hits[0].id!==l0)throw new Error('wrong lesson id '+hits[0].id);
+    var w0=allVocab()[1].de;
+    wnSet(w0,'عبارة_فريدة في ملاحظة الكلمة');
+    var h2=contentHits('عبارة_فريدة',norm('عبارة_فريدة'),8);
+    if(!h2.length)throw new Error('word note not found');
+    if(h2[0].t.indexOf('ملاحظة على')<0)throw new Error('wrong word hit '+h2[0].t);
+    LOG.push('  note hits '+hits.length+' / '+h2.length);
+    S.notes={};S.wn={};save();
+  });
+  T('tomorrow due',function(){
+    var tm=dayAdd(1);
+    S.saved={'Haus':{ar:'البيت',box:2,seen:2,ok:1,lapses:0,due:tm,m:false},
+             'Tisch':{ar:'ترابيزة',box:2,seen:2,ok:2,lapses:0,due:tm,m:false}};save();
+    if(dueTomorrowList().length!==2)throw new Error('due tomorrow '+dueTomorrowList().length);
+    location.hash='#/review';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('بكرة')<0)throw new Error('tomorrow card missing');
+    startReviewList(dueTomorrowList(),'early');
+    if(RV.mode!=='early')throw new Error('mode '+RV.mode);
+    if(RV.queue.length!==2)throw new Error('queue '+RV.queue.length);
+    if(document.getElementById('main').innerHTML.indexOf('مراجعة بدري')<0)throw new Error('early label missing');
+    endReview();
+    LOG.push('  early queue '+RV.queue.length);
+  });
+  T('words per level',function(){
+    location.hash='#/levels';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    var wc=byLevel('A1').reduce(function(a,x){return a+x.vocab.length},0);
+    if(h.indexOf(wc+' كلمة')<0)throw new Error('A1 word count missing');
+    if(h.indexOf('محفوظة')<0)throw new Error('saved count missing');
+    LOG.push('  A1 words '+wc);
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });
