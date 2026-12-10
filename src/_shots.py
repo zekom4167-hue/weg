@@ -124,10 +124,19 @@ shots = [
      'setTimeout(function(){var k=Object.keys(S.saved)[0];wnSet(k,"كلمة مهمة — جت في امتحان A1");location.hash="#/review";parseHash();render();setTimeout(function(){var vs=document.querySelectorAll(".vocab");for(var i=0;i<vs.length;i++){if(vs[i].textContent.indexOf("كلمة مهمة")>-1){window.scrollTo(0,vs[i].getBoundingClientRect().top+window.scrollY-260);break}}},250)},120)'),
     ('37-review-note', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){var k=Object.keys(S.saved)[0];wnSet(k,"كلمة مهمة — جت في امتحان A1");location.hash="#/review";parseHash();render()},60)'),
+    ('52-listen', '#/listen', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){LN.list=lnQueue();LN.i=2;LN.on=true;render()},60)'),
+    ('53-rvlog', '#/rvlog', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){S.rvLog=[{d:"2026-12-10",t:"08:12",n:12,ok:10,no:2,mode:"due"},{d:"2026-12-09",t:"21:40",n:18,ok:15,no:3,mode:"all"},{d:"2026-12-09",t:"09:05",n:9,ok:7,no:2,mode:"hard"},{d:"2026-12-08",t:"22:18",n:20,ok:18,no:2,mode:"due"}];save();location.hash="#/rvlog";parseHash();render()},60)'),
+    ('55-lesson-review', '#/review', dict(done_levels=['A1'], extra_saved=24), '',
+     'setTimeout(function(){rvLesson("a1-1")},60)'),
+    ('54-progress-csv', '#/progress', dict(done_levels=['A1'], extra_saved=24, qz=30), '',
+     'setTimeout(function(){var b=document.querySelector("[onclick=\'exportWordsCsv()\']");if(b){window.scrollTo(0,b.getBoundingClientRect().top+window.scrollY-520)}},350)'),
     ('36-mis-search', '#/mis', dict(done_levels=['A1'], extra_saved=24), '',
      'setTimeout(function(){addMis("m1","إيه الأداة الصح: ___ Mutter?","Die","Der","اختبار درس a1-1");addMis("m2","Guten ___","Morgen","Nacht","امتحان جوته A1");addMis("m3","إيه معنى Haus?","البيت","الشجرة","اختبار كلماتي");MISQ="Morgen";location.hash="#/mis";parseHash();render()},120)'),
 ]
-for spec in shots:
+_ONLY = os.environ.get('ONLY', '')
+for spec in [x for x in shots if not _ONLY or x[0].startswith(_ONLY)]:
     name, hashq, seedkw, query = spec[0], spec[1], spec[2], spec[3]
     extra = spec[4] if len(spec) > 4 else ''
     st = seed(**seedkw)

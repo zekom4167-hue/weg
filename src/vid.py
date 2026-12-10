@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة سبعة وخمسة', 76, GOLD2)
-    ar(img, 1150, 'بكرة بدري، سياق الكارت، وأصعب كلماتك', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة سبعة وستة', 76, GOLD2)
+    ar(img, 1150, 'استماع، سجل جلسات، ومراجعة الدرس', 42, MUT, reg=True)
     return img
 
 
@@ -160,15 +160,15 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/49-home-tomorrow.png', 5.5),
-    ('shot', f'{SHOTS}/50-review-card-ctx.png', 5.0),
-    ('shot', f'{SHOTS}/51-progress-hard.png', 5.0),
+    ('shot', f'{SHOTS}/52-listen.png', 5.5),
+    ('shot', f'{SHOTS}/53-rvlog.png', 5.0),
+    ('shot', f'{SHOTS}/55-lesson-review.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/49-home-tomorrow.png': 'زرار واحد يراجع المستحق بكرة',
-    f'{SHOTS}/50-review-card-ctx.png': 'الكارت يقول مستواك ودرسك',
-    f'{SHOTS}/51-progress-hard.png': 'أصعب كلماتك في كل مستوى',
+    f'{SHOTS}/52-listen.png': 'اسمع كلماتك ورا بعض بالصوت',
+    f'{SHOTS}/53-rvlog.png': 'شوف كل جلسة ودقتك فيها',
+    f'{SHOTS}/55-lesson-review.png': 'راجع كلمات درس معيّن',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

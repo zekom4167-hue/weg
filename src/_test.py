@@ -16,7 +16,7 @@ var LOG=[];
 window.onerror=function(m,s,l){LOG.push('JSERR '+m+' @'+l)};
 function T(n,f){try{f();LOG.push('OK '+n)}catch(e){LOG.push('FAIL '+n+' :: '+(e&&e.message))}}
 setTimeout(function(){
-  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','calendar','miscards','lesson/a1-1/9'];
+  var routes=['home','levels','level/A1','lesson/a1-1/0','lesson/a1-1/1','lesson/a1-1/2','lesson/a1-1/3','lesson/a1-1/4','lesson/a1-1/5','review','quiz/a1-1','grammar','verbs','dict','placement','exams','tracks','more','reminder','stats','game','achv','goal','nums','backup','phrases','irregular','plan','theme','tap','daily','acadvocab','piccards','artikel','prep','exama1','sounds','tips','roadmap','about','progress','cert','cert/A1','cert/A2','goethe','gexam/A1','gexam/A2','gexam/B1','offline','jump','mis','cards','wordsquiz','final','finaltest','gexh','rt','writelist','dlg/a1-1','speak/a1-1','write/a1-1','myplan','notes','calendar','miscards','listen','rvlog','lesson/a1-1/9'];
   routes.forEach(function(r){
     T('route '+r,function(){
       location.hash='#/'+r;parseHash();render();
@@ -458,6 +458,61 @@ setTimeout(function(){
     location.hash='#/progress';parseHash();render();
     if(document.getElementById('main').innerHTML.indexOf('أصعب كلماتك هنا')<0)throw new Error('progress line missing');
     LOG.push('  hard in A1 '+hw.map(function(x){return x.de}).join(','));
+  });
+  T('listen mode',function(){
+    S.saved={'Haus':{ar:'البيت',box:2,seen:2,ok:1,lapses:0,due:'2026-12-09',m:false,lesson:'a1-1'},
+             'Tisch':{ar:'ترابيزة',box:1,seen:1,ok:0,lapses:1,due:'2026-12-09',m:false,lesson:'a1-2'}};save();
+    location.hash='#/listen';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('وضع الاستماع')<0)throw new Error('listen screen missing');
+    LN.list=[];LN.i=0;LN.on=true;LN.list=lnQueue();
+    if(LN.list.length!==2)throw new Error('queue '+LN.list.length);
+    lnStep(1);
+    if(LN.i!==1)throw new Error('step '+LN.i);
+    lnStep(-1);
+    if(LN.i!==0)throw new Error('back '+LN.i);
+    LN.on=false;
+    LOG.push('  listen queue '+LN.list.join(','));
+  });
+  T('review log',function(){
+    S.saved={'Haus':{ar:'البيت',box:2,seen:2,ok:1,lapses:0,due:'2026-12-09',m:false,lesson:'a1-1'}};
+    S.rvLog=[];save();
+    startReviewList(['Haus'],'all');
+    rvGrade(true);
+    if(!RV.end)throw new Error('session not ended');
+    if(!S.rvLog||S.rvLog.length!==1)throw new Error('log '+(S.rvLog||[]).length);
+    if(S.rvLog[0].n!==1||S.rvLog[0].ok!==1)throw new Error('log row bad');
+    location.hash='#/rvlog';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('سجل جلسات المراجعة')<0)throw new Error('rvlog screen missing');
+    if(h.indexOf('100%')<0)throw new Error('accuracy missing');
+    LOG.push('  rvlog rows '+S.rvLog.length);
+  });
+  T('lesson review',function(){
+    var v0=allVocab()[0];
+    S.saved={};S.saved[v0.de]={ar:v0.ar,box:2,seen:2,ok:1,lapses:0,due:'2026-12-09',m:false,lesson:v0.lesson};save();
+    var ks=lessonSavedKeys(v0.lesson);
+    if(ks.length!==1||ks[0]!==v0.de)throw new Error('lesson keys '+ks.length);
+    rvLesson(v0.lesson);
+    if(!RV.mode||RV.mode!=='lesson')throw new Error('mode '+RV.mode);
+    if(RV.queue.length!==1)throw new Error('queue '+RV.queue.length);
+    location.hash='#/review';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('كلمات الدرس')<0)throw new Error('title missing');
+    LOG.push('  lesson review '+v0.lesson+' / '+RV.queue.length);
+    endReview();
+  });
+  T('words csv',function(){
+    var v0=allVocab()[0];
+    S.saved={};S.saved[v0.de]={ar:v0.ar,box:3,seen:4,ok:3,lapses:1,due:'2026-12-12',m:false,lesson:v0.lesson};
+    S.wn={};S.wn[v0.de]='بيت العيلة';save();
+    var t=wordsCsvTxt();
+    if(t.indexOf('"'+v0.de+'"')<0)throw new Error('word row missing');
+    if(t.indexOf(v0.ar)<0)throw new Error('meaning missing');
+    if(t.indexOf('بيت العيلة')<0)throw new Error('note missing');
+    if(t.indexOf('"'+v0.level+'"')<0)throw new Error('level missing');
+    var lines=t.split('\r\n');
+    if(lines.length!==2)throw new Error('rows '+lines.length);
+    LOG.push('  csv '+lines.length+' rows, '+t.length+' chars');
   });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
