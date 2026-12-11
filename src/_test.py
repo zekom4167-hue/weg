@@ -926,6 +926,33 @@ setTimeout(function(){
     if(ph.o.length!==3)throw new Error('options');
     LOG.push('  a1 exam reading extra items ok');
   });
+  T('new lessons a2-18 b1-18',function(){
+    var a=LESSONS.filter(function(l){return l.id==='a2-18'})[0];
+    var b=LESSONS.filter(function(l){return l.id==='b1-18'})[0];
+    if(!a||!b)throw new Error('lesson missing');
+    if(a.level!=='A2'||b.level!=='B1')throw new Error('level wrong');
+    if(a.vocab.length!==10||b.vocab.length!==10)throw new Error('vocab count');
+    if(a.dialog.lines.length!==6||b.dialog.lines.length!==6)throw new Error('dialog count');
+    if(a.ex.length!==5||b.ex.length!==5)throw new Error('ex count');
+    location.hash='#/lesson/a2-18/0';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('\u0627\u0644\u062c\u0648 \u0648\u0627\u0644\u0641\u0635\u0648\u0644')<0)throw new Error('a2 title missing');
+    if(h.indexOf('das Wetter')<0)throw new Error('a2 vocab missing');
+    location.hash='#/lesson/b1-18/1';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('TeKaMoLo')<0)throw new Error('b1 grammar missing');
+    LOG.push('  new lessons a2-18 b1-18 ok');
+  });
+  T('a2 exam reading extra items',function(){
+    var sec=DATA.goethe['A2'].sections.filter(function(x){return x.k==='les'})[0];
+    if(!sec)throw new Error('lesen missing');
+    var t1=sec.parts[0];
+    if(t1.items.length!==7)throw new Error('items '+t1.items.length);
+    if(t1.d.indexOf('7')<0)throw new Error('part label not updated');
+    var pk=t1.items.filter(function(i){return i.txt.indexOf('beschädigt')>=0})[0];
+    if(!pk)throw new Error('new item missing');
+    if(pk.o.length!==3)throw new Error('options');
+    LOG.push('  a2 exam reading extra items ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

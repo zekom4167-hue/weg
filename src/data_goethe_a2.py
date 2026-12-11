@@ -11,7 +11,7 @@ G = {
   "total": 100, "pass": 60, "written_min": 45, "oral_min": 15,
   "sections": [
     {"k": "les", "t": "Lesen", "ar": "القراءة", "min": 30, "pts": 25, "parts": [
-      {"t": "Teil 1", "d": "نصوص قصيرة من الحياة اليومية — 5 أسئلة", "items": [
+      {"t": "Teil 1", "d": "نصوص قصيرة من الحياة اليومية — 7 أسئلة", "items": [
         {"txt": "Sehr geehrte Damen und Herren, leider muss ich meinen Termin am Donnerstag absagen. Ich habe einen wichtigen Termin bei der Arbeit. Können wir einen neuen Termin im nächsten Monat machen? Mit freundlichen Grüßen, Petra Hahn",
          "q": "بتريد إيه؟", "o": ["تأجيل الموعد لشهر جاي", "تلغي الموعد خالص", "تغيّر العنوان"]},
         {"txt": "Wegen Renovierung bleibt unsere Bibliothek vom 2. bis 9. September geschlossen. Bücher können Sie in dieser Zeit online verlängern.",
@@ -21,7 +21,11 @@ G = {
         {"txt": "Liebe Kolleginnen und Kollegen, am Freitag findet das Sommerfest ab 16 Uhr im Garten statt. Bitte melden Sie sich bis Mittwoch bei Frau Krug an.",
          "q": "المطلوب منك تعمله إيه؟", "o": ["تسجّل اسمك قبل الأربع", "تجهّز الأكل", "تجي الساعة ٤ بالليل"]},
         {"txt": "Achtung: Ab Montag fährt der Bus 12 nicht mehr über den Marktplatz. Die nächste Haltestelle ist Rathaus.",
-         "q": "إيه اللي اتغيّر؟", "o": ["مسار الأتوبيس", "سعر التذكرة", "مواعيد الشغل"]}
+         "q": "إيه اللي اتغيّر؟", "o": ["مسار الأتوبيس", "سعر التذكرة", "مواعيد الشغل"]},
+        {"txt": "Hallo Frau Yilmaz, Ihr Paket ist leider beschädigt angekommen. Bitte schicken Sie uns ein Foto und die Rechnungsnummer. Wir ersetzen den Schaden.",
+         "q": "المطلوب منك تعمله إيه؟", "o": ["تبعت صورة ورقم الفاتورة", "ترجع الطرد بالبريد", "تدفع تاني"]},
+        {"txt": "Deutschkurs A2 am Abend — noch 3 Plätze frei. Anmeldung nur persönlich im Büro, montags bis donnerstags von 9 bis 15 Uhr.",
+         "q": "إزاي تسجّل في الكورس؟", "o": ["تروح المكتب بنفسك", "تكلّمهم بالتليفون", "تسجّل أونلاين"]}
       ]},
       {"t": "Teil 2", "d": "إيميل — صح ولا غلط", "txt": "Hallo Herr Neumann,\n\nvielen Dank für Ihre Nachricht. Ich habe mich sehr über das Angebot gefreut. Leider kann ich den Kurs am Wochenende nicht besuchen, weil ich samstags arbeite. Gibt es auch einen Kurs am Dienstagabend? Das wäre für mich besser.\n\nIch habe noch eine Frage: Muss ich die Bücher selbst kaufen oder bekomme ich sie im Kurs?\n\nMit freundlichen Grüßen\nYasmin Farouk",
        "items": [
