@@ -899,6 +899,33 @@ setTimeout(function(){
     if(document.getElementById('main').innerHTML.indexOf(String(VPREP.length))<0)throw new Error('count not shown');
     LOG.push('  bigger verb tables ok');
   });
+  T('new lessons a2-17 b1-17',function(){
+    var a=LESSONS.filter(function(l){return l.id==='a2-17'})[0];
+    var b=LESSONS.filter(function(l){return l.id==='b1-17'})[0];
+    if(!a||!b)throw new Error('lesson missing');
+    if(a.level!=='A2'||b.level!=='B1')throw new Error('level wrong');
+    if(a.vocab.length!==10||b.vocab.length!==10)throw new Error('vocab count');
+    if(a.dialog.lines.length!==6||b.dialog.lines.length!==6)throw new Error('dialog count');
+    if(a.ex.length!==5||b.ex.length!==5)throw new Error('ex count');
+    location.hash='#/lesson/a2-17/0';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('\u0645\u0643\u062a\u0628 \u0627\u0644\u0628\u0631\u064a\u062f')<0)throw new Error('a2 title missing');
+    if(h.indexOf('das Paket')<0)throw new Error('a2 vocab missing');
+    location.hash='#/lesson/b1-17/1';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('Nomen-Verb')<0)throw new Error('b1 grammar missing');
+    LOG.push('  new lessons a2-17 b1-17 ok');
+  });
+  T('a1 exam reading extra items',function(){
+    var sec=DATA.goethe['A1'].sections.filter(function(x){return x.k==='les'})[0];
+    if(!sec)throw new Error('lesen missing');
+    var t1=sec.parts[0];
+    if(t1.items.length!==7)throw new Error('items '+t1.items.length);
+    if(t1.d.indexOf('7')<0)throw new Error('part label not updated');
+    var ph=t1.items.filter(function(i){return i.txt.indexOf('Apotheke')>=0})[0];
+    if(!ph)throw new Error('new item missing');
+    if(ph.o.length!==3)throw new Error('options');
+    LOG.push('  a1 exam reading extra items ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

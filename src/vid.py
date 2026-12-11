@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة تمانية وتسعة', 76, GOLD2)
-    ar(img, 1150, 'دروس جديدة وأفعال أكتر', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة تسعة', 76, GOLD2)
+    ar(img, 1150, 'دروس جديدة وأسئلة قراءة أكتر', 42, MUT, reg=True)
     return img
 
 
@@ -160,17 +160,15 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/82-lesson-a2-16.png', 5.5),
-    ('shot', f'{SHOTS}/83-lesson-b1-16-grammar.png', 5.5),
-    ('shot', f'{SHOTS}/84-verbs.png', 5.0),
-    ('shot', f'{SHOTS}/85-vprep.png', 5.0),
+    ('shot', f'{SHOTS}/86-lesson-a2-17.png', 5.5),
+    ('shot', f'{SHOTS}/87-lesson-b1-17-grammar.png', 5.5),
+    ('shot', f'{SHOTS}/88-gexam-a1-lesen.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/82-lesson-a2-16.png': 'درس جديد عن المناسبات والحفلات',
-    f'{SHOTS}/83-lesson-b1-16-grammar.png': 'درس جديد عن النادي والعمل التطوعي',
-    f'{SHOTS}/84-verbs.png': 'جدول تصريف أربعين فعل',
-    f'{SHOTS}/85-vprep.png': 'أربعين فعل بحرف الجر الصح',
+    f'{SHOTS}/86-lesson-a2-17.png': 'درس جديد عن مكتب البريد والطرود',
+    f'{SHOTS}/87-lesson-b1-17-grammar.png': 'درس جديد عن الصحة والضغط',
+    f'{SHOTS}/88-gexam-a1-lesen.png': 'أسئلة قراءة أكتر في امتحان جوته',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

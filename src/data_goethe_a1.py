@@ -11,7 +11,7 @@ G = {
   "total": 100, "pass": 60, "written_min": 45, "oral_min": 15,
   "sections": [
     {"k": "les", "t": "Lesen", "ar": "القراءة", "min": 25, "pts": 25, "parts": [
-      {"t": "Teil 1", "d": "رسايل ولافتات قصيرة — 5 أسئلة", "items": [
+      {"t": "Teil 1", "d": "رسايل ولافتات قصيرة — 7 أسئلة", "items": [
         {"txt": "Hallo Sara, ich komme heute 20 Minuten später. Wir treffen uns um 18.30 Uhr am Bahnhof. Tom",
          "q": "إمتى هيتقابلوا؟", "o": ["الساعة ٦:٣٠", "الساعة ٦:٠٠", "الساعة ٧:٣٠"]},
         {"txt": "Bäckerei Krause — Montag geschlossen",
@@ -21,7 +21,11 @@ G = {
         {"txt": "Liebe Frau Weber, ich kann am Dienstag nicht in den Kurs kommen. Ich bin krank. Ahmed",
          "q": "أحمد مش هيجي ليه؟", "o": ["لأنه عيان", "لأنه مسافر", "لأنه مشغول"]},
         {"txt": "Kino Central — Heute 20 Uhr: Der kleine Prinz (auf Deutsch)",
-         "q": "الفيلم هيبدأ إمتى؟", "o": ["الساعة ٨ بالليل", "الساعة ١٠ بالليل", "الساعة ٦ بالليل"]}
+         "q": "الفيلم هيبدأ إمتى؟", "o": ["الساعة ٨ بالليل", "الساعة ١٠ بالليل", "الساعة ٦ بالليل"]},
+        {"txt": "Apotheke am Markt — Sonntag nur Notdienst, Tel. 0800 11 22 33",
+         "q": "الصيدلية يوم الأحد شغالة إزاي؟", "o": ["خدمة طوارئ بس", "من الصبح للمغرب", "مقفولة خالص"]},
+        {"txt": "Lieber Ali, ich warte um 15 Uhr vor der Bibliothek auf dich. Bring bitte das Buch mit. Sara",
+         "q": "سارة عايزة علي يجيب إيه؟", "o": ["الكتاب", "التذكرة", "المفتاح"]}
       ]},
       {"t": "Teil 2", "d": "إيميل قصير — صح ولا غلط", "txt": "Hallo Nina,\n\nam Samstag habe ich Geburtstag. Ich mache eine kleine Party bei mir zu Hause. Sie beginnt um 19 Uhr. Kannst du kommen? Bitte bring einen Salat mit. Meine Wohnung ist in der Gartenstraße 12, im dritten Stock. Meine Telefonnummer ist 0176 22 44 88.\n\nViele Grüße\nLena",
        "items": [
