@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة تمانية وتمانية', 76, GOLD2)
-    ar(img, 1150, 'تحدي ٦٠ ثانية وتصدير سجل الاستماع', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة تمانية وتسعة', 76, GOLD2)
+    ar(img, 1150, 'دروس جديدة وأفعال أكتر', 42, MUT, reg=True)
     return img
 
 
@@ -160,13 +160,17 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/80-lq60.png', 5.5),
-    ('shot', f'{SHOTS}/81-lqlog-csv.png', 5.5),
+    ('shot', f'{SHOTS}/82-lesson-a2-16.png', 5.5),
+    ('shot', f'{SHOTS}/83-lesson-b1-16-grammar.png', 5.5),
+    ('shot', f'{SHOTS}/84-verbs.png', 5.0),
+    ('shot', f'{SHOTS}/85-vprep.png', 5.0),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/80-lq60.png': 'تحدي ٦٠ ثانية على الاستماع',
-    f'{SHOTS}/81-lqlog-csv.png': 'سجل جلساتك ومتوسطك في ملف',
+    f'{SHOTS}/82-lesson-a2-16.png': 'درس جديد عن المناسبات والحفلات',
+    f'{SHOTS}/83-lesson-b1-16-grammar.png': 'درس جديد عن النادي والعمل التطوعي',
+    f'{SHOTS}/84-verbs.png': 'جدول تصريف أربعين فعل',
+    f'{SHOTS}/85-vprep.png': 'أربعين فعل بحرف الجر الصح',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

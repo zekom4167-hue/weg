@@ -871,6 +871,34 @@ setTimeout(function(){
     S.lqlog=[];save();
     LOG.push('  listening log csv ok');
   });
+  T('new lessons a2-16 b1-16',function(){
+    var a=LESSONS.filter(function(l){return l.id==='a2-16'})[0];
+    var b=LESSONS.filter(function(l){return l.id==='b1-16'})[0];
+    if(!a||!b)throw new Error('lesson missing');
+    if(a.level!=='A2'||b.level!=='B1')throw new Error('level wrong');
+    if(a.vocab.length!==10||b.vocab.length!==10)throw new Error('vocab count');
+    if(a.dialog.lines.length!==6||b.dialog.lines.length!==6)throw new Error('dialog count');
+    if(a.ex.length!==5||b.ex.length!==5)throw new Error('ex count');
+    location.hash='#/lesson/a2-16/0';parseHash();render();
+    var h=document.getElementById('main').innerHTML;
+    if(h.indexOf('\u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0627\u062a')<0)throw new Error('a2 title missing');
+    if(h.indexOf('die Einladung')<0)throw new Error('a2 vocab missing');
+    LOG.push('  new lessons a2-16 b1-16 ok');
+  });
+  T('bigger verb tables',function(){
+    if(DATA.verbs.length<40)throw new Error('verbs '+DATA.verbs.length);
+    var v=DATA.verbs.filter(function(x){return x.inf==='verstehen'})[0];
+    if(!v)throw new Error('verstehen missing');
+    if(v.praes[0]!=='verstehe'||v.perf!=='hat verstanden')throw new Error('verstehen forms');
+    var sep=DATA.verbs.filter(function(x){return x.inf==='einladen'})[0];
+    if(!sep||sep.praes[0]!=='lade ein')throw new Error('einladen forms');
+    if(VPREP.length<40)throw new Error('vprep '+VPREP.length);
+    var g=VPREP.filter(function(x){return x.v==='gratulieren'})[0];
+    if(!g||g.p!=='zu'||g.c!=='Dat')throw new Error('gratulieren entry');
+    location.hash='#/vprep';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf(String(VPREP.length))<0)throw new Error('count not shown');
+    LOG.push('  bigger verb tables ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });

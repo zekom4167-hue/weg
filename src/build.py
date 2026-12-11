@@ -5,9 +5,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data_tracks
 import data_goethe_a1, data_goethe_a2, data_goethe_b1
 import data_a1, data_a1x, data_a2, data_a2x, data_b1, data_b1x, data_b2, data_b2x, data_c1, data_c1x, data_c2, data_c2x, data_extra
+import data_89, data_verbs89
 
 TRACK_LESSONS = [l for t in data_tracks.TRACKS for l in t["lessons"]]
-lessons = data_a1.L + data_a1x.L + data_a2.L + data_a2x.L + data_b1.L + data_b1x.L + data_b2.L + data_b2x.L + data_c1.L + data_c1x.L + data_c2.L + data_c2x.L + TRACK_LESSONS
+lessons = data_a1.L + data_a1x.L + data_a2.L + data_a2x.L + data_b1.L + data_b1x.L + data_b2.L + data_b2x.L + data_c1.L + data_c1x.L + data_c2.L + data_c2x.L + data_89.L + TRACK_LESSONS
 
 ROADMAP_RAW = [
  ["1","النسخة الأولى — 30 درس A1–C2","المفردات والقواعد والحوارات والتمارين والنطق ومراجعة الكلمات"],
@@ -109,16 +110,19 @@ ROADMAP_RAW = [
  ["98","احفظ الجمل اللي غلطت فيها","بعد جلسة الاستماع تحفظ جمل أخطائك في جمل محفوظة"],
  ["99","تحدي ٦٠ ثانية استماع","جلسة سريعة بعداد ٦٠ ثانية وأحسن نتيجة محفوظة"],
  ["100","تصدير سجل الاستماع","سجل جلساتك في ملف CSV بتاريخها ودقتها"],
+ ["101","دروس جديدة A2 و B1","درس «المناسبات والحفلات» ودرس «النادي والعمل التطوعي» بمفردات وحوار وتمارين"],
+ ["102","جدول تصريف أكبر","١٦ فعل جديد في تصريف المضارع والماضي والكامل"],
+ ["103","أفعال أكتر مع حروف الجر","٢٠ فعل إضافي بحرف الجر الصح والحالة الصح"],
 ]
 
-ROADMAP_DONE = {99,100,97,98,95,96,93,94,90,91,92,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,72,73,74,28,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,29,30,31,32,34,35,36,40,42,43,20,22,23,24,25,26,27,46,47,48,37,38,39,41,44,45}
+ROADMAP_DONE = {101,102,103,99,100,97,98,95,96,93,94,90,91,92,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,72,73,74,28,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,29,30,31,32,34,35,36,40,42,43,20,22,23,24,25,26,27,46,47,48,37,38,39,41,44,45}
 ROADMAP = [[r[0], r[1], r[2], int(r[0]) in ROADMAP_DONE] for r in ROADMAP_RAW]
 
 data = {
- "version": "8.8",
+ "version": "8.9",
  "levels": data_extra.LEVELS,
  "lessons": lessons,
- "verbs": data_extra.VERBS,
+ "verbs": data_extra.VERBS + data_verbs89.VERBS_EXTRA,
  "placement": data_extra.PLACEMENT,
  "exams": data_extra.EXAMS,
  "alphabet": data_extra.ALPHABET,

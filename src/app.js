@@ -1997,7 +1997,27 @@ const VPREP = [
   {v: 'teilnehmen', p: 'an', c: 'Dat', ex: 'Ich nehme an dem Kurs teil.', ar: 'بشارك في الكورس'},
   {v: 'sich treffen', p: 'mit', c: 'Dat', ex: 'Ich treffe mich mit Freunden.', ar: 'بتقابل مع أصحابي'},
   {v: 'sprechen', p: 'über', c: 'Akk', ex: 'Wir sprechen über das Problem.', ar: 'بنتكلم عن المشكلة'},
-  {v: 'sich kümmern', p: 'um', c: 'Akk', ex: 'Sie kümmert sich um die Kinder.', ar: 'بتهتم بالأطفال'}
+  {v: 'sich kümmern', p: 'um', c: 'Akk', ex: 'Sie kümmert sich um die Kinder.', ar: 'بتهتم بالأطفال'},
+  {v: 'sich verlassen', p: 'auf', c: 'Akk', ex: 'Ich verlasse mich auf dich.', ar: 'بعتمد عليك'},
+  {v: 'sich gewöhnen', p: 'an', c: 'Akk', ex: 'Ich gewöhne mich an das Wetter.', ar: 'بتعود على الجو'},
+  {v: 'achten', p: 'auf', c: 'Akk', ex: 'Achte auf die Straße.', ar: 'خد بالك من الطريق'},
+  {v: 'aufpassen', p: 'auf', c: 'Akk', ex: 'Pass auf die Kinder auf.', ar: 'خد بالك من الأطفال'},
+  {v: 'sich fürchten', p: 'vor', c: 'Dat', ex: 'Ich fürchte mich vor Hunden.', ar: 'بخاف من الكلاب'},
+  {v: 'warnen', p: 'vor', c: 'Dat', ex: 'Er warnt vor dem Risiko.', ar: 'بيحذر من المخاطرة'},
+  {v: 'sich beschweren', p: 'über', c: 'Akk', ex: 'Ich beschwere mich über den Lärm.', ar: 'بشتكي من الدوشة'},
+  {v: 'sich sorgen', p: 'um', c: 'Akk', ex: 'Sie sorgt sich um ihren Sohn.', ar: 'قلقانة على ابنها'},
+  {v: 'leiden', p: 'an', c: 'Dat', ex: 'Er leidet an einer Allergie.', ar: 'بيعاني من حساسية'},
+  {v: 'sich beziehen', p: 'auf', c: 'Akk', ex: 'Ich beziehe mich auf den Brief.', ar: 'بستند على الخطاب'},
+  {v: 'sich einigen', p: 'auf', c: 'Akk', ex: 'Wir einigen uns auf einen Preis.', ar: 'اتفقنا على سعر'},
+  {v: 'berichten', p: 'über', c: 'Akk', ex: 'Er berichtet über die Reise.', ar: 'بيتكلم عن الرحلة'},
+  {v: 'sich verabreden', p: 'mit', c: 'Dat', ex: 'Ich verabrede mich mit Ali.', ar: 'بواعد علي'},
+  {v: 'sich entschuldigen', p: 'bei', c: 'Dat', ex: 'Ich entschuldige mich bei dir.', ar: 'بتأسفلك'},
+  {v: 'sich entschuldigen', p: 'für', c: 'Akk', ex: 'Ich entschuldige mich für den Fehler.', ar: 'بتأسف على الغلط'},
+  {v: 'sich melden', p: 'bei', c: 'Dat', ex: 'Ich melde mich bei dir.', ar: 'هكلمك'},
+  {v: 'sich verlieben', p: 'in', c: 'Akk', ex: 'Er hat sich in sie verliebt.', ar: 'حبها'},
+  {v: 'gratulieren', p: 'zu', c: 'Dat', ex: 'Ich gratuliere dir zum Geburtstag.', ar: 'مبروك عليك عيد ميلادك'},
+  {v: 'sich unterhalten', p: 'über', c: 'Akk', ex: 'Wir unterhalten uns über den Film.', ar: 'بنتكلم عن الفيلم'},
+  {v: 'sich erholen', p: 'von', c: 'Dat', ex: 'Ich erhole mich von der Reise.', ar: 'بستريح من السفر'}
 ];
 let VP = {on: false, list: [], i: 0, pick: -1, ok: 0, no: 0, done: false};
 function vpStart(){
@@ -2475,7 +2495,7 @@ function viewMore(){
     [ic('star',20),'جمل محفوظة','احفط أي سطر من الحوارات واسمعه وقت ما تحب','sents'],
     [ic('speaker',20),'استماع واختار المعنى','تسمع جملة وتختار الترجمة الصح','lquiz'],
     [ic('chart',20),'سجل جلسات الاستماع','دقتك في كل جلسة استماع ومتوسطها','lqlog'],
-    [ic('abc',20),'أفعال مع حروف الجر','٢٠ فعل بحرف الجر الصح واختبار','vprep'],
+    [ic('abc',20),'أفعال مع حروف الجر',VPREP.length+' فعل بحرف الجر الصح واختبار','vprep'],
     [ic('book',20),'كلماتي في جمل','كل كلمة حفظتها في جملة حقيقية من الدروس','wctx'],
     [ic('chart',20),'سجل جلسات المراجعة','كل جلسة بتاريخها ودقتها','rvlog'],
     [ic('cap',20),'سجل الامتحانات','كل محاولة بتاريخها ودرجتها','gexh'],
@@ -2489,7 +2509,7 @@ function viewMore(){
     [ic('book',20),'مفردات أكاديمية','٦٣ كلمة أكاديمية باختبار وأمثلة','acadvocab'],
     [ic('search',20),'بطاقات بالصور','٢٣ كلمة بالصورة والمقال باختبار','piccards'],
     [ic('abc',20),'مدرّب المقالات','der · die · das من كلمات دروسك','artikel'],
-    [ic('abc',20),'مدرّب حروف الجر','٢٤ جملة مع القاعدة','prep'],
+    [ic('abc',20),'مدرّب حروف الجر',PRP.length+' جملة مع القاعدة','prep'],
     [ic('cap',20),'نموذج امتحان A1','٢٠ سؤال في ٤ أقسام بعدّاد','exama1'],
     [ic('cap',20),'نموذج امتحان A2','٢٠ سؤال في ٤ أقسام بعدّاد','exama2'],
     [ic('cap',20),'نموذج امتحان B1','٢٠ سؤال في ٤ أقسام بعدّاد','exama3'],
@@ -3675,7 +3695,7 @@ function viewTap(){
       </div>
     </div>
   </div>`:''}
-  ${TP.words.length?'':'<p class="small center" style="margin-top:14px">بيشتغل مع كل كلمة من الـ٢٥٠٠ كلمة اللي في الكورس — من غير نت.</p>'}
+  ${TP.words.length?'':'<p class="small center" style="margin-top:14px">بيشتغل مع كل كلمة من الـ${allVocab().length} كلمة اللي في الكورس — من غير نت.</p>'}
   </div>`;
 }
 
