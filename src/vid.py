@@ -129,8 +129,8 @@ def intro_card():
     img = BASE.copy()
     mm_mark(img, W // 2, 700, 250)
     lat(img, 880, 'WEG', 96, INK, spacing=10)
-    ar(img, 1020, 'النسخة تمانية وسبعة', 76, GOLD2)
-    ar(img, 1150, 'سجل الاستماع وحفظ أخطائك', 42, MUT, reg=True)
+    ar(img, 1020, 'النسخة تمانية وتمانية', 76, GOLD2)
+    ar(img, 1150, 'تحدي ٦٠ ثانية وتصدير سجل الاستماع', 42, MUT, reg=True)
     return img
 
 
@@ -160,13 +160,13 @@ def outro():
 
 SEGS = [
     ('card', None, 3.0),
-    ('shot', f'{SHOTS}/78-lqlog.png', 5.5),
-    ('shot', f'{SHOTS}/79-lqresult.png', 5.5),
+    ('shot', f'{SHOTS}/80-lq60.png', 5.5),
+    ('shot', f'{SHOTS}/81-lqlog-csv.png', 5.5),
     ('outro', None, 4.0),
 ]
 CAPS = {
-    f'{SHOTS}/78-lqlog.png': 'دقتك في كل جلسة استماع ومتوسطها',
-    f'{SHOTS}/79-lqresult.png': 'بعد الجلسة احفط الجمل اللي غلطت فيها',
+    f'{SHOTS}/80-lq60.png': 'تحدي ٦٠ ثانية على الاستماع',
+    f'{SHOTS}/81-lqlog-csv.png': 'سجل جلساتك ومتوسطك في ملف',
 }
 
 total = sum(int(s[2] * FPS) for s in SEGS)

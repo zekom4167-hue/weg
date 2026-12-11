@@ -843,6 +843,34 @@ setTimeout(function(){
     S.ssent={};save();
     LOG.push('  save wrong sentences ok');
   });
+  T('60 second challenge',function(){
+    S.lq60={best:0,plays:0};save();
+    lq60Start();
+    if(LQ.t60!==60)throw new Error('timer '+LQ.t60);
+    if(LQ.list.length<8||LQ.list.length>20)throw new Error('items '+LQ.list.length);
+    if(!LQT)throw new Error('no interval');
+    LQ.ok=7;LQ.no=2;
+    lq60Stop();
+    LQ.done=true;lq60Finish();
+    if(S.lq60.best!==7)throw new Error('best '+S.lq60.best);
+    if(S.lq60.plays!==1)throw new Error('plays '+S.lq60.plays);
+    location.hash='#/lqlog';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('\u062a\u062d\u062f\u064a \u0666\u0660')<0)throw new Error('best line missing');
+    S.lq60={best:0,plays:0};save();
+    LOG.push('  60 second challenge ok');
+  });
+  T('listening log csv',function(){
+    S.lqlog=[{d:'2026-12-11',ok:8,n:8},{d:'2026-12-10',ok:4,n:8}];save();
+    var csv=lqLogCsvTxt();
+    var rows=csv.split('\r\n');
+    if(rows.length!==3)throw new Error('rows '+rows.length);
+    if(csv.indexOf('100%')<0)throw new Error('percent missing');
+    if(csv.indexOf('50%')<0)throw new Error('second percent missing');
+    location.hash='#/lqlog';parseHash();render();
+    if(document.getElementById('main').innerHTML.indexOf('exportLqLog')<0)throw new Error('export button missing');
+    S.lqlog=[];save();
+    LOG.push('  listening log csv ok');
+  });
   T('offline state',function(){
     if(!OFFLINE_ST.checked){LOG.push('  offline check pending (file://)')}
   });
@@ -859,4 +887,4 @@ r = subprocess.run(['google-chrome', '--headless=new', '--disable-gpu', '--no-sa
 dom = r.stdout
 i = dom.find('id="RESULT"')
 block = dom[i:i + 4000]
-print(block[:3500])
+print(block[:9000])
